@@ -25,3 +25,20 @@ def test_blank():
 
 def test_oversize():
     assert client.post("/analyze", json={"type": "TEXT", "content": "x"*20001}).status_code == 422
+
+def test_sms_missing_model(monkeypatch, tmp_path):
+    monkeypatch.setenv("SMS_MODEL_PATH", str(tmp_path / "absent.json"))
+    assert client.post("/analyze", json={"type":"SMS","content":"claim prize"}).status_code == 503
+
+def test_sms_model(monkeypatch, tmp_path):
+    import json
+    from sms_model import train
+    model = train([("spam","claim prize"),("spam","claim prize"),("ham","meet lunch"),("ham","meet lunch")])
+    path = tmp_path / "sms.json"
+    path.write_text(json.dumps(model))
+    monkeypatch.setenv("SMS_MODEL_PATH", str(path))
+    result = client.post("/analyze", json={"type":"SMS","content":"claim prize"})
+    assert result.status_code == 200
+    assert result.json()["method"] == "sms-nb-v1"
+    assert result.json()["score"] > 50
+    assert client.post("/analyze", json={"type":"SMS","content":"unknown"}).json()["level"] == "INCONCLUSIVE"

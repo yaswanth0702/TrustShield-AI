@@ -13,9 +13,9 @@ form.addEventListener('submit', async (event) => {
     });
     if (!response.ok) throw new Error('Scan failed (' + response.status + '). Check input or retry.');
     const data = await response.json();
-    result.textContent = 'Risk indicator: ' + data.score + '/100 — ' + data.level + '\n\n' +
+    result.textContent = (data.level === 'INCONCLUSIVE' ? 'Assessment unavailable' : (data.type === 'SMS' ? 'Spam model score: ' : 'Risk indicator: ') + data.score + '/100') + ' — ' + data.level + '\n\n' +
       (data.evidence.length ? data.evidence.map(x => '• ' + x).join('\n') : 'No configured warning signs found.') +
-      '\n\nVerify independently before sending money or credentials. This is not a fraud probability.\nScan ID: ' + data.id;
+      '\nMethod: ' + data.method + '\n\nVerify independently before sending money or credentials. This is not a fraud probability.\nScan ID: ' + data.id;
   } catch (error) {
     result.textContent = error.message;
   } finally { button.disabled = false; }

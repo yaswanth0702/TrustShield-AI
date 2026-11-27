@@ -30,7 +30,7 @@ public class ScanController {
         factory.setReadTimeout(Duration.ofSeconds(8));
         this.detector = RestClient.builder().baseUrl(url).requestFactory(factory).build();
     }
-    public record Request(@NotNull @Pattern(regexp="TEXT|URL") String type,
+    public record Request(@NotNull @Pattern(regexp="TEXT|URL|SMS") String type,
                           @NotBlank @Size(max=20000) String content) {}
     public record Detection(int score, String level, List<String> evidence, String method) {}
     public record Result(UUID id, String type, int score, String level, List<String> evidence, String method, OffsetDateTime createdAt) {}

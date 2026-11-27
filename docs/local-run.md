@@ -8,3 +8,5 @@ Run docker compose logs -f to troubleshoot; docker compose down to stop.
 Only loopback is published. Do not tunnel or publicly deploy until authentication, quotas, and privacy controls are complete.
 Current frontend is intentionally dependency-free HTML/JS for the first integration slice; React/Next.js remains the planned product UI.
 CI includes detector tests, Java build and Compose smoke testing; do not claim pass until run results are observed.
+
+Optional trained SMS classifier: see [data and models](data-and-models.md). SMS returns 503 until a local model is generated. Raw datasets and model artifacts are not committed.

@@ -1,12 +1,17 @@
 from urllib.parse import urlsplit
-import re
+import json
+import os
+from functools import lru_cache
+from pathlib import Path
+from algorithms import PhraseMatcher
+from sms_model import classify
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 from typing import Literal
 
 app = FastAPI(title="TrustShield detector")
 class Request(BaseModel):
-    type: Literal["TEXT", "URL"]
+    type: Literal["TEXT", "URL", "SMS"]
     content: str = Field(min_length=1, max_length=20000)
 
 RULES = {
@@ -18,15 +23,35 @@ RULES = {
     "password": (10, "Password-related language"),
 }
 
+MATCHER = PhraseMatcher(RULES)
+
+@lru_cache(maxsize=1)
+def load_sms_model(path):
+    model = json.loads(Path(path).read_text(encoding="utf-8"))
+    if model.get("version") != "sms-nb-v1" or not isinstance(model.get("weights"), dict):
+        raise ValueError("Invalid model artifact")
+    return model
+
 def analyze(kind, content):
     evidence = []
     score = 0
     if not content.strip():
         raise ValueError("Content must not be blank")
+    if kind == "SMS":
+        try:
+            model = load_sms_model(os.environ.get("SMS_MODEL_PATH", "/models/sms.json"))
+        except (OSError, ValueError):
+            raise HTTPException(503, "SMS model not available")
+        result = classify(model, content)
+        if result is None:
+            return {"score": 0, "level": "INCONCLUSIVE",
+                    "evidence": ["No known model vocabulary; no assessment possible."],
+                    "method": "sms-nb-v1"}
+        return result
     if kind == "TEXT":
-        normalized = content.casefold()
+        matches = MATCHER.find(content)
         for phrase, (weight, reason) in RULES.items():
-            if re.search(r"\b" + re.escape(phrase) + r"\b", normalized):
+            if phrase in matches:
                 score += weight
                 evidence.append(reason)
     else:
