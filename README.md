@@ -1,3 +1,21 @@
 # TrustShield AI
 
-Local-only fraud risk screening preview. See [architecture](docs/architecture.md) and [local setup](docs/local-run.md). No trained model or public deployment yet. Scores are heuristic indicators, not guarantees. Development budget: no paid resources without approval.
+Privacy-conscious digital fraud risk screening. Private, local-first development; no paid resources without approval.
+
+## Development status
+Phase 2: architecture baseline. The current preview supports synchronous TEXT and URL heuristic screening and optional SMS classification after local training. No validated real-data model, authentication, distributed processing or public deployment yet.
+
+## Design documentation
+- [Architecture overview](docs/architecture.md)
+- [Requirements and acceptance criteria](docs/requirements.md)
+- [High-level design](docs/hld.md)
+- [Low-level design and algorithms](docs/lld.md)
+- [Database design](docs/database-design.md)
+- [Target API contract](docs/api-v1.yaml)
+- [Security and failure handling](docs/security-and-edge-cases.md)
+- [Data and model reproducibility](docs/data-and-models.md)
+- [Deployment and verification plan](docs/deployment-and-testing.md)
+- [Architecture decisions and phase gates](docs/decisions-and-roadmap.md)
+
+## Run the existing local preview
+See [local setup](docs/local-run.md). Do not expose it publicly: the preview has no authentication. A low risk score is not a guarantee of safety.

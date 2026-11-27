@@ -1,0 +1,165 @@
+openapi: 3.0.3
+info:
+  title: TrustShield AI target API
+  version: 0.1.0-design
+  description: Proposed authenticated asynchronous API. Not implemented by current local preview. No real fraud guarantees.
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+paths:
+  /scans:
+    post:
+      operationId: acceptScan
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: {type: string, minLength: 16, maxLength: 128}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ScanRequest'}
+      responses:
+        '202':
+          description: Job accepted after durable commit, or original job replayed
+          headers:
+            Location:
+              schema: {type: string}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Scan'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/Problem'}
+        '429': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
+    get:
+      operationId: listOwnedScans
+      parameters:
+        - name: cursor
+          in: query
+          schema: {type: string, maxLength: 512}
+        - name: limit
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 100, default: 20}
+      responses:
+        '200':
+          description: Owner-scoped page
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/Scan'}
+                  nextCursor: {type: string, nullable: true}
+        '401': {$ref: '#/components/responses/Problem'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '429': {$ref: '#/components/responses/Problem'}
+  /scans/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ScanId'
+    get:
+      operationId: getOwnedScan
+      responses:
+        '200':
+          description: Current job and assessment
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Scan'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    delete:
+      operationId: deleteOwnedScan
+      responses:
+        '202':
+          description: Deletion accepted; immediately hidden, asynchronous physical cleanup
+        '401': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /scans/{id}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/ScanId'
+    post:
+      operationId: cancelOwnedScan
+      responses:
+        '200':
+          description: Cancellation recorded or already cancelled
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Scan'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+components:
+  securitySchemes:
+    bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}
+  parameters:
+    ScanId:
+      name: id
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+  responses:
+    Problem:
+      description: Redacted error; no private input or resource existence leak
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            required: [status, title, code]
+            properties:
+              status: {type: integer}
+              title: {type: string}
+              code: {type: string}
+              correlationId: {type: string}
+  schemas:
+    ScanRequest:
+      type: object
+      additionalProperties: false
+      required: [type, content]
+      properties:
+        type:
+          type: string
+          enum: [TEXT, URL, SMS, EMAIL, JOB, RENTAL]
+        content:
+          type: string
+          minLength: 1
+          maxLength: 20000
+          description: Nonblank; URL additionally limited to 2048 characters; supported types enabled by release.
+    Scan:
+      type: object
+      required: [id, type, state, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        type: {type: string, enum: [TEXT, URL, SMS, EMAIL, JOB, RENTAL]}
+        state:
+          type: string
+          enum: [QUEUED, RUNNING, COMPLETED, FAILED, CANCELLED, EXPIRED]
+        createdAt: {type: string, format: date-time}
+        assessment:
+          $ref: '#/components/schemas/Assessment'
+    Assessment:
+      type: object
+      required: [status, scoreKind, policyVersion, evidence]
+      properties:
+        status: {type: string, enum: [AVAILABLE, PARTIAL, INCONCLUSIVE, UNAVAILABLE]}
+        score: {type: integer, minimum: 0, maximum: 100, nullable: true}
+        scoreKind: {type: string, enum: [HEURISTIC, SPAM_MODEL_UNCALIBRATED, NONE]}
+        policyVersion: {type: string}
+        evidence:
+          type: array
+          items:
+            type: object
+            required: [code, source, version]
+            properties:
+              code: {type: string}
+              source: {type: string}
+              version: {type: string}
+              observedAt: {type: string, format: date-time}
+              detail: {type: string, maxLength: 1000}
+        guidance: {type: string}
