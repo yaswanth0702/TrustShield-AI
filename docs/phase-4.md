@@ -29,3 +29,5 @@ app_v1.users, sessions, scans, scan_inputs, detector_attempts, assessments, evid
 - Java unit tests for fingerprint and state transitions.
 - Repeat local smoke after migration. CI configured to execute database tests; actual run results must be observed.
 No performance, coverage or production security claims yet.
+
+CI has separate clean-install and legacy-upgrade jobs. The legacy job seeds a known Phase 3 record and verifies its original ID, score, method and evidence order through the API after migration. Automatic baselining is enabled only by the local Compose configuration, disabled by default in application properties.

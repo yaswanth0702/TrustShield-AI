@@ -13,9 +13,9 @@ BEGIN
         RAISE EXCEPTION 'Expected three successful migrations';
     END IF;
     IF EXISTS (
-        SELECT 1 FROM public.scans s
-        WHERE s.evidence::jsonb IS DISTINCT FROM
-            COALESCE((SELECT jsonb_agg(e.detail ORDER BY e.position) FROM public.scan_evidence e WHERE e.scan_id=s.id), '[]'::jsonb)
+        SELECT 1 FROM public.scans legacy
+        WHERE legacy.evidence::jsonb IS DISTINCT FROM
+            COALESCE((SELECT jsonb_agg(e.detail ORDER BY e.position) FROM public.scan_evidence e WHERE e.scan_id=legacy.id), '[]'::jsonb)
     ) THEN
         RAISE EXCEPTION 'Legacy evidence backfill or atomic write mismatch';
     END IF;

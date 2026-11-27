@@ -39,3 +39,19 @@ jobs:
         run: docker compose logs --tail=100
       - if: always()
         run: docker compose down -v
+
+  legacy-upgrade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/init-local.sh
+      - run: docker compose up -d --wait db
+      - run: docker compose exec -T db psql -X -v ON_ERROR_STOP=1 -U trustshield -d trustshield < scripts/legacy-fixture.sql
+      - run: docker compose up --build -d --wait --wait-timeout 180
+      - run: python3 scripts/check-legacy.py
+      - run: python3 scripts/phase4-test.py
+      - if: failure()
+        run: docker compose logs --tail=100
+      - if: always()
+        run: docker compose down -v
