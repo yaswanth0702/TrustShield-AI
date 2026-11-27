@@ -17,3 +17,6 @@
 - Record ARM64/AMD64 actual verification and CI result.
 
 Configuration and test scripts are implementation deliverables. Actual Docker build, service health and persistence tests must be observed before declaring the runtime gate complete. No paid resources provisioned.
+
+## Local verification record (2026-11-27)
+Developer-provided terminal screenshots show all four containers healthy, successful frontend/text/URL/readback/validation/missing-ID smoke test and database persistence after restart. ARM64 local startup verified; AMD64 and CI remain unverified. Phase 3 local runtime gate passed.

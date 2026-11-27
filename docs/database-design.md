@@ -1,6 +1,9 @@
 # Database design
 
-## Current schema
+## Phase 4 implementation
+See [migration guide](phase-4.md) for actual tables and upgrade tests. Flyway migrations V1-V3 preserve public.scans, add normalized evidence and local idempotency, and prepare app_v1 core tables. The remaining target entities below are planned.
+
+## Legacy schema before Phase 4
 The preview uses scans(id UUID PK, kind, score 0..100, level, evidence TEXT JSON representation, method, created_at) plus created_at index. It has no owner or asynchronous state; it is local only. Existing schema.sql remains unchanged in Phase 2.
 
 ## Target relational model (proposed)

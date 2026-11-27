@@ -29,3 +29,6 @@ docker compose down
 ```
 Do not run down -v unless intentionally deleting all local PostgreSQL data. Logs should not be shared without reviewing for secrets. Re-run the build after pulling new code. Compose health checks and restart policy are not a production HA guarantee.
 CI uses Java/Python tests and the same smoke script on a clean isolated runner. Confirm actual CI results before claiming tests pass. No cloud deployment in Phase 3.
+
+## Existing volume upgrade (Phase 4)
+Follow [Phase 4 migration guide](phase-4.md), including backup before rebuilding. Do not overwrite .env or remove volumes.

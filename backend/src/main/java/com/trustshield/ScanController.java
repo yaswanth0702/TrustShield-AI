@@ -1,6 +1,5 @@
 package com.trustshield;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.time.OffsetDateTime;
@@ -10,7 +9,6 @@ import java.time.Duration;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
@@ -20,12 +18,14 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 @RequestMapping("/api/scans")
 public class ScanController {
-    private final JdbcTemplate db;
-    private final ObjectMapper json;
+    private final ScanRepository repository;
+    private final IdempotencyFingerprint fingerprint;
     private final RestClient detector;
-    public ScanController(JdbcTemplate db, ObjectMapper json, @Value("${DETECTOR_URL:http://localhost:8000}") String url) {
-        this.db = db;
-        this.json = json;
+
+    public ScanController(ScanRepository repository, IdempotencyFingerprint fingerprint,
+                          @Value("${DETECTOR_URL:http://localhost:8000}") String url) {
+        this.repository = repository;
+        this.fingerprint = fingerprint;
         var factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build());
         factory.setReadTimeout(Duration.ofSeconds(8));
         this.detector = RestClient.builder().baseUrl(url).requestFactory(factory).build();
@@ -37,32 +37,35 @@ public class ScanController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Result scan(@Valid @RequestBody Request request) throws Exception {
-        Detection result;
+    public Result scan(@Valid @RequestBody Request request,
+                       @RequestHeader(value="Idempotency-Key", required=false) String key) {
+        if (key != null && !key.matches("[A-Za-z0-9._:-]{16,128}"))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid idempotency key");
+        String hash = key == null ? null : fingerprint.digest(request.type(), request.content());
+        var previous = repository.replay(key, hash);
+        if (previous.isPresent()) return previous.get();
+
+        Detection detection;
         try {
-            result = detector.post().uri("/analyze").body(request).retrieve().body(Detection.class);
+            detection = detector.post().uri("/analyze").body(request).retrieve().body(Detection.class);
         } catch (RestClientResponseException ex) {
             if (ex.getStatusCode().value() == 422) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid scan input");
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Detector unavailable");
         } catch (RestClientException ex) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Detector unavailable");
         }
-        if (result == null || result.score() < 0 || result.score() > 100 || result.evidence() == null || result.level() == null || result.method() == null)
+        if (detection == null || detection.score() < 0 || detection.score() > 100 ||
+            detection.evidence() == null || detection.evidence().size() > 100 ||
+            detection.evidence().stream().anyMatch(e -> e == null || e.isBlank() || e.length() > 1000) ||
+            detection.level() == null || !Set.of("HIGH","REVIEW","LIMITED_SIGNALS","SPAM_SIGNALS",
+                "LIMITED_SPAM_SIGNALS","INCONCLUSIVE").contains(detection.level()) ||
+            detection.method() == null || detection.method().isBlank() || detection.method().length() > 40)
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Invalid detector response");
-        UUID id = UUID.randomUUID();
-        OffsetDateTime created = OffsetDateTime.now();
-        db.update("INSERT INTO scans(id,kind,score,level,evidence,method,created_at) VALUES(?,?,?,?,?,?,?)",
-            id, request.type(), result.score(), result.level(), json.writeValueAsString(result.evidence()), result.method(), created);
-        return new Result(id, request.type(), result.score(), result.level(), result.evidence(), result.method(), created);
+        return repository.save(request.type(), detection, key, hash);
     }
 
     @GetMapping("/{id}")
     public Result get(@PathVariable UUID id) {
-        return db.query("SELECT * FROM scans WHERE id=?", (rs, row) -> {
-            try {
-                List<String> evidence = json.readValue(rs.getString("evidence"), json.getTypeFactory().constructCollectionType(List.class, String.class));
-                return new Result(id, rs.getString("kind"), rs.getInt("score"), rs.getString("level"), evidence, rs.getString("method"), rs.getObject("created_at", OffsetDateTime.class));
-            } catch (Exception ex) { throw new IllegalStateException("Invalid stored scan result", ex); }
-        }, id).stream().findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        return repository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 }

@@ -44,6 +44,7 @@ services:
       SPRING_DATASOURCE_USERNAME: trustshield
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Run bash scripts/init-local.sh first}
       DETECTOR_URL: http://inference:8000
+      SCAN_HMAC_SECRET: ${SCAN_HMAC_SECRET:-}
     networks: [app, data, detectors]
     read_only: true
     tmpfs:
