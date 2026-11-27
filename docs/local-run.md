@@ -1,12 +1,31 @@
-# Local preview
-Clone the private repository using your own authenticated Git client.
-Copy .env.example to .env and replace the placeholder with a random local password.
-Run docker compose up --build -d, then open http://localhost:8080.
-Try TEXT: "Act now and pay an upfront fee using a gift card."
-The expected heuristic score is 70. No validated model yet.
-Run docker compose logs -f to troubleshoot; docker compose down to stop.
-Only loopback is published. Do not tunnel or publicly deploy until authentication, quotas, and privacy controls are complete.
-Current frontend is intentionally dependency-free HTML/JS for the first integration slice; React/Next.js remains the planned product UI.
-CI includes detector tests, Java build and Compose smoke testing; do not claim pass until run results are observed.
+# Local preview (Phase 3)
+This preview is not authenticated. Keep it on loopback; do not tunnel or deploy publicly. Only Nginx is published. Java, Python and PostgreSQL communicate on separate internal Docker networks. The gateway health route proxies backend Actuator health, including database connectivity. Inference readiness is checked separately by Compose; missing optional SMS model does not make rules unavailable.
 
-Optional trained SMS classifier: see [data and models](data-and-models.md). SMS returns 503 until a local model is generated. Raw datasets and model artifacts are not committed.
+## Prerequisites
+Docker Desktop running, Docker Compose v2+ (or compatible current release), Git, openssl and Python 3 for the smoke test. ARM64 and AMD64 are intended; actual platform builds require verification. First build needs internet access for container images and dependencies.
+
+## Start
+```sh
+bash scripts/init-local.sh
+docker compose config --quiet
+docker compose up --build -d --wait --wait-timeout 180
+docker compose ps
+```
+Open http://localhost:8080. If 8080 is busy, change APP_PORT in .env to an unused local port; do not change the 127.0.0.1 bind. Do not change the DB password on an initialized volume without an explicit password migration. The init script never overwrites credentials.
+Try TEXT: "Act now and pay an upfront fee using a gift card." Expected rule score 70. This is not a validated fraud probability.
+
+## Verify
+```sh
+python3 scripts/smoke.py
+python3 scripts/smoke.py --restart
+```
+The second command restarts DB and backend, briefly interrupting service, and verifies the earlier scan survives. Both scripts create harmless test records. Smoke tests do not train the SMS model. Optional trained SMS classifier: see [data and models](data-and-models.md). SMS returns 503 until a local model is generated. Raw datasets and model artifacts are excluded from Git.
+
+## Troubleshooting and stop
+```sh
+docker compose ps
+docker compose logs --tail=100
+docker compose down
+```
+Do not run down -v unless intentionally deleting all local PostgreSQL data. Logs should not be shared without reviewing for secrets. Re-run the build after pulling new code. Compose health checks and restart policy are not a production HA guarantee.
+CI uses Java/Python tests and the same smoke script on a clean isolated runner. Confirm actual CI results before claiming tests pass. No cloud deployment in Phase 3.

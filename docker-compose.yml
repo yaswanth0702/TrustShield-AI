@@ -1,45 +1,96 @@
+name: trustshield
 services:
   db:
     image: postgres:16-alpine
     environment:
       POSTGRES_DB: trustshield
       POSTGRES_USER: trustshield
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run bash scripts/init-local.sh first}
     volumes:
       - pgdata:/var/lib/postgresql/data
+    networks: [data]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U trustshield -d trustshield"]
+      test: ["CMD-SHELL", "PGPASSWORD=$$POSTGRES_PASSWORD psql -h 127.0.0.1 -U trustshield -d trustshield -Atqc 'SELECT 1'"]
       interval: 5s
-      timeout: 3s
+      timeout: 5s
       retries: 20
+      start_period: 10s
+    restart: "on-failure:3"
   inference:
     build: ./ai-services
     environment:
       SMS_MODEL_PATH: /models/sms.json
+      PYTHONDONTWRITEBYTECODE: "1"
     volumes:
       - ./models:/models:ro
+    networks: [detectors]
     read_only: true
     tmpfs:
       - /tmp
     security_opt:
       - no-new-privileges:true
+    cap_drop: [ALL]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).close()"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    restart: "on-failure:3"
   backend:
     build: ./backend
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/trustshield
       SPRING_DATASOURCE_USERNAME: trustshield
-      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Run bash scripts/init-local.sh first}
       DETECTOR_URL: http://inference:8000
+    networks: [app, data, detectors]
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
     depends_on:
       db:
         condition: service_healthy
       inference:
-        condition: service_started
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "--max-time", "3", "http://127.0.0.1:8080/actuator/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    restart: "on-failure:3"
   frontend:
     build: ./frontend
     ports:
-      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
+    networks: [edge, app]
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs:
+      - /tmp
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-T", "3", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+    restart: "on-failure:3"
+networks:
+  edge: {}
+  app:
+    internal: true
+  data:
+    internal: true
+  detectors:
+    internal: true
 volumes:
   pgdata:

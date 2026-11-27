@@ -3,7 +3,7 @@
 Privacy-conscious digital fraud risk screening. Private, local-first development; no paid resources without approval.
 
 ## Development status
-Phase 2: architecture baseline. The current preview supports synchronous TEXT and URL heuristic screening and optional SMS classification after local training. No validated real-data model, authentication, distributed processing or public deployment yet.
+Phase 3: local container foundation configured; Docker runtime verification pending. The current preview supports synchronous TEXT and URL heuristic screening and optional SMS classification after local training. No validated real-data model, authentication, distributed processing or public deployment yet.
 
 ## Design documentation
 - [Architecture overview](docs/architecture.md)
@@ -18,4 +18,4 @@ Phase 2: architecture baseline. The current preview supports synchronous TEXT an
 - [Architecture decisions and phase gates](docs/decisions-and-roadmap.md)
 
 ## Run the existing local preview
-See [local setup](docs/local-run.md). Do not expose it publicly: the preview has no authentication. A low risk score is not a guarantee of safety.
+See [local setup](docs/local-run.md) and [Phase 3 checklist](docs/phase-3.md). Do not expose it publicly: the preview has no authentication. A low risk score is not a guarantee of safety.
