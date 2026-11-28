@@ -23,3 +23,6 @@ See [HLD](hld.md), [LLD](lld.md), [database](database-design.md) and [target Ope
 
 ## Phase 2 completion criteria
 Requirements with priorities; target HLD and diagrams; class/state/sequence design; relational model and constraints; versioned API contract; DSA traceability; threat model, edge-case matrix and testing plan; explicit decision log and phased release gates. Architecture will evolve through reviewed ADRs as implementation reveals constraints.
+
+## Phase 5 implementation update
+The existing synchronous preview now uses Spring Security and owner-scoped app_v1 storage; anonymous public schema records are preserved but not served. See [Phase 5](phase-5.md). Target async API remains future work.

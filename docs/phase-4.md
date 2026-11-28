@@ -31,3 +31,6 @@ app_v1.users, sessions, scans, scan_inputs, detector_attempts, assessments, evid
 No performance, coverage or production security claims yet.
 
 CI has separate clean-install and legacy-upgrade jobs. The legacy job seeds a known Phase 3 record and verifies its original ID, score, method and evidence order through the API after migration. Automatic baselining is enabled only by the local Compose configuration, disabled by default in application properties.
+
+## Verification and subsequent changes
+Developer terminal screenshot confirms local Docker build, smoke/restart, concurrent idempotency and SQL checks passed twice. Phase 5 supersedes anonymous API behavior; legacy rows are preserved but no longer served. Follow [Phase 5](phase-5.md) for current instructions.

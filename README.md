@@ -3,7 +3,7 @@
 Privacy-conscious digital fraud risk screening. Private, local-first development; no paid resources without approval.
 
 ## Development status
-Phase 4: Flyway database implementation and verification scripts committed; runtime migration tests pending. Phase 3 local Docker build and smoke/restart passed on the developer Mac (reported screenshot). The current preview supports synchronous TEXT and URL heuristic screening and optional SMS classification after local training. No validated real-data model, authentication, distributed processing or public deployment yet.
+Phase 5: authentication, session management and owner-scoped synchronous scanning implemented; runtime verification pending. Phases 3 and 4 passed local smoke and database tests (developer screenshots). No validated real-data model, distributed processing or public deployment yet.
 
 ## Design documentation
 - [Architecture overview](docs/architecture.md)
@@ -18,4 +18,4 @@ Phase 4: Flyway database implementation and verification scripts committed; runt
 - [Architecture decisions and phase gates](docs/decisions-and-roadmap.md)
 
 ## Run the existing local preview
-See [local setup](docs/local-run.md) and [Phase 3 checklist](docs/phase-3.md) and [Phase 4 migration guide](docs/phase-4.md). Do not expose it publicly: the preview has no authentication. A low risk score is not a guarantee of safety.
+See [local setup](docs/local-run.md) and [Phase 3 checklist](docs/phase-3.md) and [Phase 4 migration guide](docs/phase-4.md). See [Phase 5 authentication guide](docs/phase-5.md). Keep the application local; TLS and production security gates are pending. A low risk score is not a guarantee of safety.

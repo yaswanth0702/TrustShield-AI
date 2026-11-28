@@ -35,6 +35,7 @@ jobs:
       - run: docker compose ps
       - run: python3 scripts/smoke.py --restart
       - run: python3 scripts/phase4-test.py
+      - run: python3 scripts/phase5-test.py
       - if: failure()
         run: docker compose logs --tail=100
       - if: always()
@@ -51,6 +52,7 @@ jobs:
       - run: docker compose up --build -d --wait --wait-timeout 180
       - run: python3 scripts/check-legacy.py
       - run: python3 scripts/phase4-test.py
+      - run: python3 scripts/phase5-test.py
       - if: failure()
         run: docker compose logs --tail=100
       - if: always()

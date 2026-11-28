@@ -25,4 +25,12 @@ if ! grep -Eq '^SCAN_HMAC_SECRET=[0-9a-fA-F]{64}$' .env; then
   printf '\nSCAN_HMAC_SECRET=%s\n' "$(openssl rand -hex 32)" >> .env
   echo "Added local scan fingerprint key."
 fi
+if ! grep -Eq '^AUTH_JWT_SECRET=[0-9a-fA-F]{64}$' .env; then
+  if grep -q '^AUTH_JWT_SECRET=' .env; then
+    echo "AUTH_JWT_SECRET exists but is invalid." >&2
+    exit 1
+  fi
+  printf '\nAUTH_JWT_SECRET=%s\n' "$(openssl rand -hex 32)" >> .env
+  echo "Added local JWT signing key."
+fi
 echo "Next: docker compose up --build -d --wait --wait-timeout 180"

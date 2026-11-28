@@ -32,3 +32,6 @@ CI uses Java/Python tests and the same smoke script on a clean isolated runner. 
 
 ## Existing volume upgrade (Phase 4)
 Follow [Phase 4 migration guide](phase-4.md), including backup before rebuilding. Do not overwrite .env or remove volumes.
+
+## Phase 5 update
+The current preview requires authentication; earlier unauthenticated wording is historical. Follow [Phase 5](phase-5.md) for upgrade, login and tests. Still loopback only.
