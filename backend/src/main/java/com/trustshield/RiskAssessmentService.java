@@ -22,7 +22,7 @@ public class RiskAssessmentService {
                 if(score!=0)throw invalid();
             }else if(!result.level().equals(score>=50?"SPAM_SIGNALS":"LIMITED_SPAM_SIGNALS"))throw invalid();
         }else{
-            if(!RULE_LEVELS.contains(result.level())||!"heuristic-v1".equals(result.method()))throw invalid();
+            if(!RULE_LEVELS.contains(result.level())||!Set.of("heuristic-v1","heuristic-v2").contains(result.method()))throw invalid();
             if(!result.level().equals(score>=60?"HIGH":score>=25?"REVIEW":"LIMITED_SIGNALS"))throw invalid();
         }
         // Preserve ordered detector evidence. Never combine unlike score semantics.

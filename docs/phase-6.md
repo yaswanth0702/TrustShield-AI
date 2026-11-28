@@ -21,3 +21,6 @@ python3 scripts/phase5-test.py
 python3 scripts/phase6-test.py --outage
 ```
 No public deployment, paid resources or unverified performance claims. Full Java build, CI and local runtime checks pending.
+
+## Verification record
+Developer screenshot confirms local Java build, four healthy containers, smoke/restart, database and identity regressions, problem details, OpenAPI, inference outage, circuit opening and recovery. Local Phase 6 gate passed; independent CI verification pending.

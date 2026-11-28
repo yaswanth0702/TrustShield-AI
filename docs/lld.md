@@ -106,3 +106,6 @@ Accept requests transactionally with unique (owner_id, idempotency_key), scoped 
 
 ## Risk and model interface
 DetectorResult includes status, detector/version, evidence codes, optional score, scoreKind, latency, quality and source timestamps. The aggregation policy is versioned and validates ranges. Do not average spam and fraud probabilities. Rule scores are ordinal indicators, spam scores are uncalibrated unless validated, and missing models produce unavailable rather than safe. Explanations reference observed evidence; no LLM is required for the first release.
+
+## Phase 7 implementation status
+See [Phase 7](phase-7.md) for actual algorithm integrations and tested foundations. Graph traversal, union-find, aging heap and topological sort are not yet wired to production services. Threat feed and distributed quotas remain pending.

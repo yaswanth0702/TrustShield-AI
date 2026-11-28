@@ -19,3 +19,6 @@ The tests add harmless fixture accounts/scans. The role test uses a newly create
 
 ## Verification record
 Developer terminal screenshot confirms Docker build, all four healthy containers, smoke/restart, database regression, registration/login, owner isolation, role checks, refresh rotation/replay, concurrent refresh, logout and rate limiting passed twice. Local Phase 5 gate passed; production security remains pending.
+
+## Phase 7 update
+The login/register/refresh limiter now uses an exact rolling window rather than fixed windows; caps unchanged. See [Phase 7](phase-7.md).

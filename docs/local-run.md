@@ -38,3 +38,6 @@ The current preview requires authentication; earlier unauthenticated wording is 
 
 ## Phase 6 update
 See [Phase 6](phase-6.md) for service refactor, current OpenAPI contract and optional local outage test.
+
+## Phase 7 update
+See [Phase 7](phase-7.md) for DSA changes, tests, reference snapshot format and microbenchmark. No migration in this phase.

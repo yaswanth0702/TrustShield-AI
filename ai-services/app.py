@@ -4,6 +4,8 @@ import os
 from functools import lru_cache
 from pathlib import Path
 from algorithms import PhraseMatcher
+from threat_index import ThreatIndex, canonical_host, lookalike
+from similarity import resembles_template
 from sms_model import classify
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
@@ -24,6 +26,7 @@ RULES = {
 }
 
 MATCHER = PhraseMatcher(RULES)
+THREATS = ThreatIndex.load(os.environ.get('THREAT_SNAPSHOT_PATH', '/models/threat-domains.json'))
 
 @lru_cache(maxsize=1)
 def load_sms_model(path):
@@ -54,8 +57,11 @@ def analyze(kind, content):
             if phrase in matches:
                 score += weight
                 evidence.append(reason)
+        if resembles_template(content):
+            score += 15
+            evidence.append('Similarity to an illustrative scam message template; verify context')
     else:
-        if len(content) > 2048 or any(c.isspace() for c in content):
+        if len(content) > 2048 or any(c.isspace() or ord(c)<32 or ord(c)==127 for c in content):
             raise ValueError("Invalid URL")
         try:
             parsed = urlsplit(content)
@@ -65,6 +71,8 @@ def analyze(kind, content):
             raise ValueError("Invalid URL")
         if parsed.scheme not in ("http", "https") or not host:
             raise ValueError("Enter an HTTP or HTTPS URL")
+        original_host = host
+        host = canonical_host(host)
         # Analyze only the string; never fetch the destination.
         if parsed.scheme == "http":
             score += 15
@@ -72,15 +80,21 @@ def analyze(kind, content):
         if parsed.username is not None:
             score += 35
             evidence.append("URL includes user information")
-        if "xn--" in host or any(ord(c) > 127 for c in host):
+        if "xn--" in host or any(ord(c) > 127 for c in original_host):
             score += 20
             evidence.append("Internationalized hostname; verify spelling")
         if len(host.split(".")) > 5:
             score += 15
             evidence.append("Many hostname labels")
+        if lookalike(host):
+            score += 25
+            evidence.append("Hostname spelling resembles a protected reference domain; verify independently")
+        if THREATS.lookup(host) is not None:
+            score += 25
+            evidence.append("Exact match in local reference snapshot; confirm provenance and freshness")
     score = min(score, 100)
     return {"score": score, "level": "HIGH" if score >= 60 else "REVIEW" if score >= 25 else "LIMITED_SIGNALS",
-            "evidence": evidence, "method": "heuristic-v1"}
+            "evidence": evidence, "method": "heuristic-v2"}
 
 @app.get("/health")
 def health():

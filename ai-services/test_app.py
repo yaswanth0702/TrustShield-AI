@@ -42,3 +42,22 @@ def test_sms_model(monkeypatch, tmp_path):
     assert result.json()["method"] == "sms-nb-v1"
     assert result.json()["score"] > 50
     assert client.post("/analyze", json={"type":"SMS","content":"unknown"}).json()["level"] == "INCONCLUSIVE"
+
+def test_phase7_lookalike_and_template():
+    assert analyze("URL","https://paypa1.com")["score"] == 25
+    assert analyze("URL","https://paypal.com")["score"] == 0
+    result = analyze("TEXT","Your account has been suspended confirm your identity immediately to restore access")
+    assert result["score"] == 15 and result["method"] == "heuristic-v2"
+
+def test_phase7_exact_reference(monkeypatch):
+    from threat_index import ThreatIndex
+    import app as module
+    index = ThreatIndex([{"domain":"risk.example","source":"synthetic fixture"}])
+    monkeypatch.setattr(module,"THREATS",index)
+    assert analyze("URL","https://risk.example")["score"] == 25
+    assert analyze("URL","https://unknown.example")["score"] == 0
+
+def test_unicode_hostname_and_control_characters():
+    assert analyze("URL","https://straße.example")["score"] == 20
+    assert client.post("/analyze",json={"type":"URL","content":"https://bad..example"}).status_code == 422
+    assert client.post("/analyze",json={"type":"URL","content":"https://example.com/\u0000"}).status_code == 422
