@@ -1,0 +1,43 @@
+{
+  "sms": {
+    "title": "SMS Spam Collection",
+    "citation": "Almeida, T. & Hidalgo, J. (2011). SMS Spam Collection. UCI ML Repository. DOI:10.24432/C5CC84",
+    "url": "https://archive.ics.uci.edu/dataset/228/sms+spam+collection",
+    "license": "CC BY 4.0",
+    "download": "https://archive.ics.uci.edu/static/public/228/sms%2Bspam%2Bcollection.zip",
+    "member": "SMSSpamCollection",
+    "expected_rows": 5574,
+    "labels": {
+      "ham": 0,
+      "spam": 1
+    },
+    "task": "spam, not verified fraud"
+  },
+  "url": {
+    "title": "PhiUSIIL Phishing URL (Website)",
+    "citation": "Prasad, A. & Chandra, S. (2024). PhiUSIIL Phishing URL (Website). UCI ML Repository. DOI:10.1016/j.cose.2023.103545",
+    "url": "https://archive.ics.uci.edu/dataset/967/phiusiil+phishing+url+dataset",
+    "license": "CC BY 4.0",
+    "download": "https://archive.ics.uci.edu/static/public/967/phiusiil%2Bphishing%2Burl%2Bdataset.zip",
+    "member": "PhiUSIIL_Phishing_URL_Dataset.csv",
+    "expected_rows": 235795,
+    "labels": {
+      "0": 1,
+      "1": 0
+    },
+    "task": "phishing versus legitimate"
+  },
+  "job": {
+    "title": "Employment Scam Aegean Dataset (EMSCAD)",
+    "citation": "Vidros et al. (2017), Automatic Detection of Online Recruitment Frauds: Characteristics, Methods, and a Public Dataset, DOI:10.3390/fi9010006",
+    "url": "https://www.kaggle.com/datasets/shivamb/real-or-fake-fake-jobposting-prediction",
+    "license": "Manual review of exact downloaded copy required",
+    "member": "fake_job_postings.csv",
+    "expected_rows": 17880,
+    "labels": {
+      "0": 0,
+      "1": 1
+    },
+    "task": "fraudulent job posting versus legitimate"
+  }
+}

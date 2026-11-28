@@ -8,3 +8,6 @@ data/raw/
 models/
 .DS_Store
 backups/
+data/processed/
+data/synthetic/
+.venv/

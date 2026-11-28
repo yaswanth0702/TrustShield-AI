@@ -69,3 +69,11 @@ def test_snapshot_missing_and_invalid(tmp_path):
     assert ThreatIndex.load(tmp_path/"missing").lookup("risk.example") is None
     path=tmp_path/"bad.json";path.write_text('{"version":2,"records":[]}')
     with pytest.raises(ValueError):ThreatIndex.load(path)
+
+def test_expiry_checked_even_on_cached_hit():
+    from datetime import datetime, timedelta, timezone
+    now=[datetime(2026,1,1,tzinfo=timezone.utc)]
+    index=ThreatIndex([{"domain":"risk.example","source":"fixture"}],expires_at=now[0]+timedelta(seconds=1),clock=lambda:now[0])
+    assert index.lookup("risk.example") is not None
+    now[0]+=timedelta(seconds=1)
+    assert index.lookup("risk.example") is None

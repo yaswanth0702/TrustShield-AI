@@ -1,5 +1,6 @@
 """Offline reference lookup. A Bloom hit alone is never evidence."""
 from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 import ipaddress
 import json
 import re
@@ -49,7 +50,9 @@ class Reference:
     source: str
 
 class ThreatIndex:
-    def __init__(self, records):
+    def __init__(self, records, expires_at=None, clock=None):
+        self.expires_at=expires_at
+        self.clock=clock or (lambda:datetime.now(timezone.utc))
         self.records = {}
         if len(records)>100_000:
             raise ValueError("Too many reference domains")
@@ -67,6 +70,8 @@ class ThreatIndex:
         self.cache=LRUCache(256)
 
     def lookup(self, host):
+        if self.expires_at is not None and self.clock()>=self.expires_at:
+            return None
         if not self.bloom.might_contain(host):
             return None
         # Exact verification is mandatory. Never cache unknown/user-submitted domains.
@@ -87,6 +92,21 @@ class ThreatIndex:
         if source.stat().st_size>16*1024*1024:
             raise ValueError("Reference snapshot too large")
         data=json.loads(source.read_text(encoding="utf-8"))
-        if not isinstance(data,dict) or data.get("version")!=1 or not isinstance(data.get("records"),list):
+        if not isinstance(data,dict) or data.get("version") not in (1,2) or not isinstance(data.get("records"),list):
             raise ValueError("Invalid reference snapshot")
-        return cls(data["records"])
+        if data["version"]==1:
+            return cls(data["records"])  # Legacy local fixtures; no production freshness guarantee.
+        try:
+            observed=datetime.fromisoformat(data["observed_at"])
+            expires=datetime.fromisoformat(data["expires_at"])
+            if observed.tzinfo is None or expires.tzinfo is None:
+                raise ValueError("Timezone required")
+            if data["source"]!="URLhaus hostfile" or data["source_url"]!="https://urlhaus.abuse.ch/api/" or not re.fullmatch(r"[0-9a-f]{64}",data["source_sha256"]):
+                raise ValueError("Invalid feed provenance")
+            if observed>datetime.now(timezone.utc) or not timedelta(0)<expires-observed<=timedelta(hours=24):
+                raise ValueError("Invalid feed freshness")
+            if any(item.get("source")!="URLhaus hostfile" for item in data["records"]):
+                raise ValueError("Invalid reference source")
+        except (KeyError,TypeError,AttributeError) as exc:
+            raise ValueError("Invalid feed metadata") from exc
+        return cls(data["records"],expires_at=expires)

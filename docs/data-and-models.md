@@ -16,3 +16,6 @@ Job postings: EMSCAD, separate company and duplicate descriptions across splits.
 Email: licensed corpora with privacy controls.
 Audio/video: research datasets with usage restrictions; review licensing and compute requirements.
 No paid API or external scan is required for the initial local detector.
+
+## Phase 8 pipeline
+See [Phase 8](phase-8.md). The earlier raw SMS trainer is a historical baseline; Phase 9 must consume prepared, checksum-verified real splits and apply matching feature transformations at inference. Do not train on fixture outputs or mix test data into training.

@@ -41,3 +41,6 @@ See [Phase 6](phase-6.md) for service refactor, current OpenAPI contract and opt
 
 ## Phase 7 update
 See [Phase 7](phase-7.md) for DSA changes, tests, reference snapshot format and microbenchmark. No migration in this phase.
+
+## Phase 8 update
+See [Phase 8](phase-8.md) for offline data preparation. No application database migration. Optional synthetic PostgreSQL load uses a separate local loadtest schema.
