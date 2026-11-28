@@ -35,3 +35,6 @@ Follow [Phase 4 migration guide](phase-4.md), including backup before rebuilding
 
 ## Phase 5 update
 The current preview requires authentication; earlier unauthenticated wording is historical. Follow [Phase 5](phase-5.md) for upgrade, login and tests. Still loopback only.
+
+## Phase 6 update
+See [Phase 6](phase-6.md) for service refactor, current OpenAPI contract and optional local outage test.

@@ -16,3 +16,6 @@ python3 scripts/phase4-test.py
 python3 scripts/phase5-test.py
 ```
 The tests add harmless fixture accounts/scans. The role test uses a newly created disposable user and restores ordinary role/status, revoking its sessions. Never run these tests against production. The backup preserves existing data; never remove the volume. Browser at http://localhost:8080. No cloud resources or paid services provisioned. Java, database and browser execution must be verified; implementation is not proof of security.
+
+## Verification record
+Developer terminal screenshot confirms Docker build, all four healthy containers, smoke/restart, database regression, registration/login, owner isolation, role checks, refresh rotation/replay, concurrent refresh, logout and rate limiting passed twice. Local Phase 5 gate passed; production security remains pending.

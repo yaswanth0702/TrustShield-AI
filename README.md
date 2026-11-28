@@ -3,7 +3,7 @@
 Privacy-conscious digital fraud risk screening. Private, local-first development; no paid resources without approval.
 
 ## Development status
-Phase 5: authentication, session management and owner-scoped synchronous scanning implemented; runtime verification pending. Phases 3 and 4 passed local smoke and database tests (developer screenshots). No validated real-data model, distributed processing or public deployment yet.
+Phase 6: modular Java services, detector resilience and API contract implemented; runtime verification pending. Phases 3-5 passed local smoke, database and authentication tests (developer screenshots). No validated real-data model, distributed processing or public deployment yet.
 
 ## Design documentation
 - [Architecture overview](docs/architecture.md)
@@ -18,4 +18,4 @@ Phase 5: authentication, session management and owner-scoped synchronous scannin
 - [Architecture decisions and phase gates](docs/decisions-and-roadmap.md)
 
 ## Run the existing local preview
-See [local setup](docs/local-run.md) and [Phase 3 checklist](docs/phase-3.md) and [Phase 4 migration guide](docs/phase-4.md). See [Phase 5 authentication guide](docs/phase-5.md). Keep the application local; TLS and production security gates are pending. A low risk score is not a guarantee of safety.
+See [local setup](docs/local-run.md) and [Phase 3 checklist](docs/phase-3.md) and [Phase 4 migration guide](docs/phase-4.md). See [Phase 5 authentication guide](docs/phase-5.md). See [Phase 6 services guide](docs/phase-6.md). Keep the application local; TLS and production security gates are pending. A low risk score is not a guarantee of safety.

@@ -11,7 +11,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Repository
-public class ScanRepository {
+public class ScanRepository implements ScanStore {
     private final JdbcTemplate db;
     public ScanRepository(JdbcTemplate db) { this.db=db; }
     record Stored(UUID id,UUID assessment,String kind,Integer score,String level,String method,
@@ -26,29 +26,29 @@ public class ScanRepository {
             rs.getString("kind"),rs.getObject("score",Integer.class),rs.getString("level"),rs.getString("method"),
             rs.getObject("created_at",OffsetDateTime.class),rs.getString("request_hmac")),args);
     }
-    private ScanController.Result result(Stored s) {
+    private ScanModels.Result result(Stored s) {
         List<String> evidence=db.queryForList("SELECT detail FROM app_v1.evidence WHERE assessment_id=? ORDER BY position",
             String.class,s.assessment());
-        return new ScanController.Result(s.id(),s.kind(),s.score(),s.level(),evidence,s.method(),s.created());
+        return new ScanModels.Result(s.id(),s.kind(),s.score(),s.level(),evidence,s.method(),s.created());
     }
     @Transactional(readOnly=true)
-    public Optional<ScanController.Result> findById(UUID owner,UUID id) {
+    public Optional<ScanModels.Result> findById(UUID owner,UUID id) {
         return find(SELECT+" AND s.id=?",owner,id).stream().findFirst().map(this::result);
     }
     @Transactional(readOnly=true)
-    public List<ScanController.Result> history(UUID owner,int limit) {
+    public List<ScanModels.Result> history(UUID owner,int limit) {
         return find(SELECT+" ORDER BY s.created_at DESC,s.id DESC LIMIT ?",owner,limit).stream().map(this::result).toList();
     }
     @Transactional(readOnly=true)
-    public Optional<ScanController.Result> replay(UUID owner,String key,String fingerprint) {
+    public Optional<ScanModels.Result> replay(UUID owner,String key,String fingerprint) {
         return find(SELECT+" AND s.idempotency_key=?",owner,key).stream().findFirst().map(s->{
             if (!IdempotencyFingerprint.matches(s.fingerprint(),fingerprint))
-                throw new ResponseStatusException(HttpStatus.CONFLICT,"Idempotency key reused for different input");
+                throw new ApiException(HttpStatus.CONFLICT,"IDEMPOTENCY_CONFLICT");
             return result(s);
         });
     }
     @Transactional
-    public ScanController.Result save(UUID owner,String kind,ScanController.Detection detection,String key,String fingerprint) {
+    public ScanModels.Result save(UUID owner,String kind,ScanModels.Detection detection,String key,String fingerprint) {
         UUID id=UUID.randomUUID(), assessment=UUID.randomUUID();
         int inserted=db.update("""
             INSERT INTO app_v1.scans(id,owner_id,kind,state,idempotency_key,request_hmac,deadline_at)
@@ -56,7 +56,7 @@ public class ScanRepository {
             ON CONFLICT(owner_id,idempotency_key) DO NOTHING
             """,id,owner,kind,key,fingerprint);
         if (inserted==0) return replay(owner,key,fingerprint)
-            .orElseThrow(()->new ResponseStatusException(HttpStatus.CONFLICT,"Scan key unavailable"));
+            .orElseThrow(()->new ApiException(HttpStatus.CONFLICT,"IDEMPOTENCY_CONFLICT"));
         boolean inconclusive="INCONCLUSIVE".equals(detection.level());
         String scoreKind=inconclusive?"NONE":("SMS".equals(kind)?"SPAM_MODEL_UNCALIBRATED":"HEURISTIC");
         db.update("""

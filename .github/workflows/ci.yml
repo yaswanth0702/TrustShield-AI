@@ -36,6 +36,7 @@ jobs:
       - run: python3 scripts/smoke.py --restart
       - run: python3 scripts/phase4-test.py
       - run: python3 scripts/phase5-test.py
+      - run: python3 scripts/phase6-test.py --outage
       - if: failure()
         run: docker compose logs --tail=100
       - if: always()
