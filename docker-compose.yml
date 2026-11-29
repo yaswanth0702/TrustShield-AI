@@ -94,6 +94,10 @@ services:
       start_period: 30s
   media:
     build: ./media-services
+    environment:
+      MEDIA_AUTH_MODELS: /auth-models
+    volumes:
+      - ./models/media-auth:/auth-models:ro
     networks: [media]
     read_only: true
     init: true

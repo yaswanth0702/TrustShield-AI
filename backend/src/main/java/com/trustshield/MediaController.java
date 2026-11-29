@@ -23,11 +23,13 @@ public class MediaController {
     private final AuthRateLimiter limiter;
     private final Semaphore slots=new Semaphore(2);
 
+    public record Assessment(String task,String status,String modelVersion,Double score) {}
+
     public record Report(String format,String method,String authenticity,String status,
                          Integer textCharacters,Boolean qrDetected,Boolean qrDecoded,
                          Integer width,Integer height,Integer pages,Integer pagesSampled,
                          Double durationSeconds,Double audioSampleSeconds,Double audioRms,Double audioClippedFraction,
-                         Integer videoFramesSampled,List<String> evidence,List<String> limitations) {}
+                         Integer videoFramesSampled,List<String> evidence,List<String> limitations,List<Assessment> authenticityAssessments) {}
 
     public MediaController(@Value("${MEDIA_URL:http://media:8000}") String url,AuthRateLimiter limiter){
         var factory=new JdkClientHttpRequestFactory(HttpClient.newBuilder()
@@ -72,8 +74,29 @@ public class MediaController {
             &&r.status()!=null&&Set.of("REVIEW","LIMITED_INSPECTION").contains(r.status())
             &&r.textCharacters()!=null&&r.textCharacters()>=0&&r.textCharacters()<=40000
             &&r.qrDetected()!=null&&r.qrDecoded()!=null&&(!r.qrDecoded()||r.qrDetected())
+            &&assessmentsValid(r)
             &&bounded(r.evidence())&&bounded(r.limitations())&&!r.limitations().isEmpty()
             &&(r.evidence().isEmpty()?"LIMITED_INSPECTION":"REVIEW").equals(r.status());
+    }
+    private static boolean assessmentsValid(Report r){
+        if(r.authenticityAssessments()==null||r.authenticityAssessments().size()>4)return false;
+        var tasks=new java.util.HashSet<String>();
+        for(var a:r.authenticityAssessments()){
+            if(a==null||a.task()==null||!tasks.add(a.task())||a.status()==null)return false;
+            boolean appropriate=switch(a.task()){
+                case "image_generated","face_manipulation" -> Set.of("PNG","JPEG").contains(r.format());
+                case "synthetic_voice" -> Set.of("WAV","MP3","MP4").contains(r.format())&&r.audioSampleSeconds()!=null;
+                case "video_manipulation" -> "MP4".equals(r.format())&&r.videoFramesSampled()!=null;
+                default -> false;
+            };
+            if(!appropriate||!Set.of("MODEL_NOT_ACTIVE","UNAVAILABLE","INCONCLUSIVE","MANIPULATION_SIGNALS","LIMITED_SIGNALS").contains(a.status()))return false;
+            if(a.modelVersion()!=null&&!a.modelVersion().matches("[a-f0-9]{64}"))return false;
+            if(a.score()!=null&&(!Double.isFinite(a.score())||a.score()<0||a.score()>1||a.modelVersion()==null))return false;
+            if("MODEL_NOT_ACTIVE".equals(a.status())&&(a.score()!=null||a.modelVersion()!=null))return false;
+            if("UNAVAILABLE".equals(a.status())&&a.score()!=null)return false;
+            if(Set.of("MANIPULATION_SIGNALS","LIMITED_SIGNALS").contains(a.status())&&a.score()==null)return false;
+        }
+        return true;
     }
     private static boolean bounded(List<String> items){
         return items!=null&&items.size()<=20&&items.stream().allMatch(s->s!=null&&s.length()<=400);

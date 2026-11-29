@@ -37,3 +37,6 @@ Neo4j derived graph, Kafka refresh events, owner-scoped identifier fingerprints,
 
 ## Phase 14 multimedia inspection (partial milestone)
 See [Phase 14](docs/phase-14.md). Isolated PDF/OCR/QR/audio/video inspection with explicit unassessed authenticity. Deepfake/synthetic-voice classifiers and durable multimedia jobs are not implemented. Runtime verification pending.
+
+## Phase 14B experimental authenticity baselines
+See [model training and activation](docs/phase-14b.md). Four trainable CPU baselines, group-separated holdout evaluation and optional read-only model registry. No validated real-world model has been activated; durable media jobs remain pending.

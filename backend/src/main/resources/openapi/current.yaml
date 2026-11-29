@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "TrustShield AI current local API",
-    "version": "0.14.0",
+    "version": "0.14.1",
     "description": "Implemented synchronous local preview, not the future asynchronous /api/v1 contract. Heuristic/spam scores are not validated fraud probabilities."
   },
   "servers": [
@@ -979,7 +979,7 @@
     "/api/media/inspect": {
       "post": {
         "operationId": "inspectMedia",
-        "description": "Authenticated, synchronous, ephemeral inspection only. No raw content or report persistence. Maximum 8 MiB. No authenticity classifier.",
+        "description": "Authenticated ephemeral inspection, maximum 8 MiB; optional experimental per-task authenticity baselines. Overall authenticity remains NOT_ASSESSED. No raw media or report persistence.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1650,7 +1650,8 @@
           "qrDetected",
           "qrDecoded",
           "evidence",
-          "limitations"
+          "limitations",
+          "authenticityAssessments"
         ],
         "properties": {
           "format": {
@@ -1749,6 +1750,51 @@
             "type": "array",
             "items": {
               "type": "string"
+            }
+          },
+          "authenticityAssessments": {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+              "type": "object",
+              "required": [
+                "task",
+                "status",
+                "modelVersion",
+                "score"
+              ],
+              "properties": {
+                "task": {
+                  "type": "string",
+                  "enum": [
+                    "image_generated",
+                    "face_manipulation",
+                    "synthetic_voice",
+                    "video_manipulation"
+                  ]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "MODEL_NOT_ACTIVE",
+                    "UNAVAILABLE",
+                    "INCONCLUSIVE",
+                    "MANIPULATION_SIGNALS",
+                    "LIMITED_SIGNALS"
+                  ]
+                },
+                "modelVersion": {
+                  "type": "string",
+                  "nullable": true,
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "score": {
+                  "type": "number",
+                  "nullable": true,
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              }
             }
           }
         }

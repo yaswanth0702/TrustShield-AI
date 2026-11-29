@@ -169,14 +169,14 @@ def inspect_av(path, kind, report):
         report["limitations"].append("Only the first video frame is inspected; faces, motion and lip sync are not authenticated.")
 
 
-def inspect(path):
+def inspect(path, include_auth=True):
     data = Path(path).read_bytes()
     if not 0 < len(data) <= MAX_BYTES:
         raise Invalid("MEDIA_SIZE_LIMIT")
     kind = file_kind(data)
     report = {"format": kind, "method": "media-inspection-v1", "authenticity": "NOT_ASSESSED",
               "textCharacters": 0, "qrDetected": False, "qrDecoded": False, "evidence": [],
-              "limitations": ["Inspection is not malware scanning or proof of authenticity. No deepfake or synthetic voice classifier is active."]}
+              "limitations": ["Inspection is not malware scanning or proof of authenticity. Authenticity assessments, if available, are experimental and separate from inspection findings."]}
     if kind == "PDF":
         inspect_pdf(path, report)
     elif kind in {"PNG", "JPEG"}:
@@ -186,6 +186,9 @@ def inspect(path):
     report["limitations"].append("OCR is English-only, QR decoding is limited to one code per sampled image, and extracted content may be incomplete.")
     report["evidence"] = list(dict.fromkeys(report["evidence"]))
     report["status"] = "REVIEW" if report["evidence"] else "LIMITED_INSPECTION"
+    if include_auth:
+        from authenticity import assess
+        report["authenticityAssessments"] = assess(path, report)
     return report
 
 

@@ -18,3 +18,6 @@ python3 scripts/phase14-test.py --outage
 python3 scripts/smoke.py && python3 scripts/phase11-test.py && python3 scripts/phase13-test.py
 ```
 Then run npm run typecheck and npm test in frontend. The fixture script creates synthetic PDF, JPEG, QR PNG, WAV, MP3 and MP4 and checks authentication, limits, no raw text/QR disclosure, no history persistence and outage recovery. No models required. Standalone parser tests in author environment passed 8 cases (PDF, PNG OCR, QR, WAV, MP3, MP4, malformed files and oversized file); committed parser blob matched the tested local file. Full Compose/Spring/HTTP/Playwright integration remains pending. No paid resource provisioned.
+
+## Local verification
+Developer terminal output confirms nine healthy services, media upload, PDF/OCR/QR/audio/video inspection, outage recovery, smoke/Phase 11/Phase 13 regression tests, TypeScript and one Playwright end-to-end test (8.7 seconds total). Phase 14A local gate passed.

@@ -52,6 +52,15 @@ def inspect(base,data,token,kind):
     report=json.loads(body)
     require(report["format"]==kind and report["authenticity"]=="NOT_ASSESSED","False authenticity claim or wrong format")
     require(report["method"]=="media-inspection-v1" and "score" not in report,"Misleading scalar score")
+    require(isinstance(report.get("authenticityAssessments"),list),"Missing authenticity detector states")
+    tasks={a["task"] for a in report["authenticityAssessments"]}
+    expected={"image_generated","face_manipulation"} if kind in ("PNG","JPEG") else {"synthetic_voice"} if kind in ("WAV","MP3") else set()
+    if kind=="MP4":
+        if report.get("videoFramesSampled"):expected.add("video_manipulation")
+        if report.get("audioSampleSeconds"):expected.add("synthetic_voice")
+    require(tasks==expected,"Wrong authenticity detector tasks")
+    for a in report["authenticityAssessments"]:
+        if a["status"]=="MODEL_NOT_ACTIVE":require(a["score"] is None and a["modelVersion"] is None,"Inactive model returned a score")
     return report
 
 def main():

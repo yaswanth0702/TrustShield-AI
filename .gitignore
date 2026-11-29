@@ -11,3 +11,5 @@ backups/
 data/processed/
 data/synthetic/
 .venv/
+
+data/media-auth/

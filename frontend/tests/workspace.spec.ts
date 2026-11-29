@@ -64,6 +64,8 @@ test('registration, scan, history, background job, profile, mobile and logout',a
  await page.getByRole('button',{name:'Inspect file'}).click();
  await expect(page.getByRole('heading',{name:'WAV inspection'})).toBeVisible({timeout:50000});
  await expect(page.getByText('Authenticity not assessed',{exact:true})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Experimental authenticity detectors'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Synthetic voice',exact:true})).toBeVisible();
  await page.getByRole('navigation',{name:'Workspace'}).getByRole('button',{name:'Settings'}).click();
  await page.getByLabel('Full name').fill('Updated Browser Tester');
  await page.getByRole('button',{name:'Save changes'}).click();
