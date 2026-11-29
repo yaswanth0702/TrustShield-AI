@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "TrustShield AI current local API",
-    "version": "0.11.0",
+    "version": "0.13.0",
     "description": "Implemented synchronous local preview, not the future asynchronous /api/v1 contract. Heuristic/spam scores are not validated fraud probabilities."
   },
   "servers": [
@@ -817,6 +817,164 @@
           }
         }
       }
+    },
+    "/api/graph": {
+      "get": {
+        "operationId": "readGraph",
+        "parameters": [
+          {
+            "name": "start",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "depth",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4,
+              "default": 4
+            }
+          },
+          {
+            "name": "strategy",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "BFS",
+                "DFS"
+              ],
+              "default": "BFS"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Owner-scoped graph or explicit pending/unavailable state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphView"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/graph/scans/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "put": {
+        "operationId": "reviewGraphLinks",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GraphReview"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Review saved; projection pending",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "revision"
+                  ],
+                  "properties": {
+                    "revision": {
+                      "type": "integer",
+                      "format": "int64"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/graph/rebuild": {
+      "post": {
+        "operationId": "rebuildGraph",
+        "responses": {
+          "202": {
+            "description": "Rebuild queued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "revision"
+                  ],
+                  "properties": {
+                    "revision": {
+                      "type": "integer",
+                      "format": "int64"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1260,6 +1418,174 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "GraphView": {
+        "type": "object",
+        "required": [
+          "status",
+          "revision",
+          "nodes",
+          "edges",
+          "clusters",
+          "related",
+          "traversal",
+          "truncated",
+          "explanation"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "READY",
+              "PENDING",
+              "UNAVAILABLE"
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "nodes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "kind"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "SCAN",
+                    "DOMAIN",
+                    "TEMPLATE"
+                  ]
+                }
+              }
+            }
+          },
+          "edges": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "source",
+                "target"
+              ],
+              "properties": {
+                "source": {
+                  "type": "string"
+                },
+                "target": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "clusters": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "scanIds"
+              ],
+              "properties": {
+                "scanIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "related": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "scanId",
+                "sharedIdentifiers",
+                "similarity",
+                "sharedKinds"
+              ],
+              "properties": {
+                "scanId": {
+                  "type": "string"
+                },
+                "sharedIdentifiers": {
+                  "type": "integer"
+                },
+                "similarity": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "sharedKinds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "traversal": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "explanation": {
+            "type": "string"
+          }
+        }
+      },
+      "GraphReview": {
+        "type": "object",
+        "required": [
+          "entities",
+          "reviewed"
+        ],
+        "properties": {
+          "entities": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {
+              "type": "object",
+              "required": [
+                "kind",
+                "value"
+              ],
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "DOMAIN",
+                    "TEMPLATE"
+                  ]
+                },
+                "value": {
+                  "type": "string",
+                  "maxLength": 250
+                }
+              }
+            }
+          },
+          "reviewed": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
           }
         }
       }

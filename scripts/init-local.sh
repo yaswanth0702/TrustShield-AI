@@ -41,4 +41,12 @@ if ! grep -Eq '^ASYNC_INPUT_KEY=[0-9a-fA-F]{64}$' .env; then
   printf '\nASYNC_INPUT_KEY=%s\n' "$(openssl rand -hex 32)" >> .env
   echo "Added local async encryption key."
 fi
+if ! grep -Eq '^GRAPH_PASSWORD=[0-9a-fA-F]{48}$' .env; then
+  if grep -q '^GRAPH_PASSWORD=' .env; then
+    echo "GRAPH_PASSWORD exists but is invalid." >&2
+    exit 1
+  fi
+  printf '\nGRAPH_PASSWORD=%s\n' "$(openssl rand -hex 24)" >> .env
+  echo "Added local graph database password."
+fi
 echo "Next: docker compose up --build -d --wait --wait-timeout 240"

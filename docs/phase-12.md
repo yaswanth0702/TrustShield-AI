@@ -17,3 +17,6 @@ npm run typecheck
 npm test
 ```
 For a non-default app port set TEST_BASE_URL=http://127.0.0.1:PORT. Run only against default local email-disabled mode. The browser test registers a disposable account, checks login, synchronous rule and combined scans, filtering, background job, profile, theme, mobile width, deletion and logout; it adds test fixtures. CI includes browser tests on built Compose app without trained models; combined reports allow partial results. Run Phase 11 regression and smoke after frontend change. Build, actual browser compatibility, CSP hydration and tests remain unverified until local/CI execution. Phase 11 combined sync/async tests passed per user screenshot; final chained regression completion was not shown.
+
+## Local verification
+Developer screenshots confirm seven healthy services, successful static build, smoke/onboarding/Phase 11 compatibility, TypeScript check and one Playwright end-to-end test passed (6.5 seconds total). npm install reported zero known vulnerabilities at installation. Broader browser and production security tests remain outstanding. Core Phase 12 gate passed.

@@ -31,3 +31,6 @@ See [Phase 11](docs/phase-11.md) for combined assessments, independent score sem
 
 ## Phase 12 web workspace
 The frontend uses a static Next.js/React/TypeScript export with Tailwind CSS, existing Nginx/API routing and build-generated CSP hashes. See [Phase 12](docs/phase-12.md). Browser verification is pending.
+
+## Phase 13 reviewed relationship graph
+Neo4j derived graph, Kafka refresh events, owner-scoped identifier fingerprints, bounded BFS/DFS, union-find and Jaccard overlap. See [Phase 13](docs/phase-13.md). Runtime verification pending.

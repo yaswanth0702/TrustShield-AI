@@ -77,6 +77,21 @@ services:
       timeout: 8s
       retries: 18
       start_period: 20s
+  neo4j:
+    image: neo4j:5.26
+    environment:
+      NEO4J_AUTH: neo4j/${GRAPH_PASSWORD:?Run bash scripts/init-local.sh first}
+      NEO4J_server_memory_heap_initial__size: 256m
+      NEO4J_server_memory_heap_max__size: 512m
+      NEO4J_server_memory_pagecache_size: 128m
+    networks: [graph]
+    volumes: [graphdata:/data]
+    healthcheck:
+      test: ["CMD-SHELL","cypher-shell -u neo4j -p \"$${NEO4J_AUTH#neo4j/}\" 'RETURN 1' >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 8s
+      retries: 24
+      start_period: 30s
   backend:
     build: ./backend
     environment:
@@ -87,10 +102,11 @@ services:
       SCAN_HMAC_SECRET: ${SCAN_HMAC_SECRET:-}
       AUTH_JWT_SECRET: ${AUTH_JWT_SECRET:-}
       AUTH_EMAIL_ENABLED: 'false'
+      GRAPH_PASSWORD: ${GRAPH_PASSWORD:?Run bash scripts/init-local.sh first}
       ASYNC_INPUT_KEY: ${ASYNC_INPUT_KEY:?Run bash scripts/init-local.sh first}
       ASYNC_WORKER_ENABLED: 'false'
       SPRING_FLYWAY_BASELINE_ON_MIGRATE: 'true'
-    networks: [app, data, detectors, events]
+    networks: [app, data, detectors, events, graph]
     read_only: true
     tmpfs:
       - /tmp
@@ -119,10 +135,11 @@ services:
       SCAN_HMAC_SECRET: ${SCAN_HMAC_SECRET:-}
       AUTH_JWT_SECRET: ${AUTH_JWT_SECRET:-}
       AUTH_EMAIL_ENABLED: 'false'
+      GRAPH_PASSWORD: ${GRAPH_PASSWORD:?Run bash scripts/init-local.sh first}
       ASYNC_INPUT_KEY: ${ASYNC_INPUT_KEY:?Run bash scripts/init-local.sh first}
       ASYNC_WORKER_ENABLED: 'true'
       SPRING_FLYWAY_BASELINE_ON_MIGRATE: 'true'
-    networks: [data, detectors, events]
+    networks: [data, detectors, events, graph]
     read_only: true
     tmpfs:
       - /tmp
@@ -176,7 +193,10 @@ networks:
     internal: true
   events:
     internal: true
+  graph:
+    internal: true
 volumes:
   pgdata:
   redisdata:
   kafkadata:
+  graphdata:

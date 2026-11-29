@@ -11,8 +11,9 @@ cp "$tmp/.env" "$tmp/before"
 bash -n "$tmp/scripts/init-local.sh"
 bash "$tmp/scripts/init-local.sh" >/dev/null
 grep -Eq '^ASYNC_INPUT_KEY=[0-9a-fA-F]{64}$' "$tmp/.env"
-grep -v '^ASYNC_INPUT_KEY=' "$tmp/.env" | sed '/^$/d' > "$tmp/after"
+grep -Ev '^(ASYNC_INPUT_KEY|GRAPH_PASSWORD)=' "$tmp/.env" | sed '/^$/d' > "$tmp/after"
 cmp "$tmp/before" "$tmp/after"
+grep -Eq '^GRAPH_PASSWORD=[0-9a-fA-F]{48}$' "$tmp/.env"
 cp "$tmp/.env" "$tmp/first"
 bash "$tmp/scripts/init-local.sh" >/dev/null
 cmp "$tmp/first" "$tmp/.env"
@@ -25,4 +26,11 @@ if bash "$tmp/scripts/init-local.sh" >/dev/null 2>&1; then
   echo "Invalid encryption key accepted" >&2; exit 1
 fi
 cmp "$tmp/invalid" "$tmp/.env"
-echo "PASS: Phase 9 upgrade, key generation, repeat initialization and malformed key rejection"
+cp "$tmp/first" "$tmp/.env"
+sed 's/^GRAPH_PASSWORD=.*/GRAPH_PASSWORD=invalid/' "$tmp/first" > "$tmp/.env"
+cp "$tmp/.env" "$tmp/invalid-graph"
+if bash "$tmp/scripts/init-local.sh" >/dev/null 2>&1; then
+  echo "Invalid graph password accepted" >&2; exit 1
+fi
+cmp "$tmp/invalid-graph" "$tmp/.env"
+echo "PASS: upgrade, graph password and key generation, repeat initialization and malformed secret rejection"

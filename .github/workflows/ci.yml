@@ -49,7 +49,7 @@ jobs:
       - run: bash scripts/test-init-local.sh
       - run: bash scripts/init-local.sh
       - run: docker compose config --quiet
-      - run: docker compose up --build -d --wait --wait-timeout 180
+      - run: docker compose up --build -d --wait --wait-timeout 300
       - run: docker compose ps
       - run: python3 scripts/smoke.py --restart
       - run: python3 scripts/phase4-test.py
@@ -60,6 +60,7 @@ jobs:
       - run: python3 scripts/phase9-test.py --no-models
       - run: python3 scripts/phase10-test.py --outage
       - run: python3 scripts/phase11-test.py --no-models
+      - run: python3 scripts/phase13-test.py --outage
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -86,7 +87,7 @@ jobs:
       - run: bash scripts/init-local.sh
       - run: docker compose up -d --wait db
       - run: docker compose exec -T db psql -X -v ON_ERROR_STOP=1 -U trustshield -d trustshield < scripts/legacy-fixture.sql
-      - run: docker compose up --build -d --wait --wait-timeout 180
+      - run: docker compose up --build -d --wait --wait-timeout 300
       - run: python3 scripts/check-legacy.py
       - run: python3 scripts/phase4-test.py
       - run: python3 scripts/phase5-test.py

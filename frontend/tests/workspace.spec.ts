@@ -46,6 +46,15 @@ test('registration, scan, history, background job, profile, mobile and logout',a
  await expect(page.getByRole('button',{name:'View result',exact:true})).toBeVisible({timeout:90000});
  await page.getByRole('button',{name:'View result',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Text rules assessment'})).toBeVisible();
+ await page.getByRole('navigation',{name:'Workspace'}).getByRole('button',{name:'Relationship graph'}).click();
+ await page.getByLabel('Saved scan',{exact:true}).selectOption({index:1});
+ await page.getByLabel('Domain (optional)',{exact:true}).fill('browser-graph.invalid');
+ await page.getByLabel(/I reviewed these associations/).check();
+ page.once('dialog',d=>d.accept());
+ await page.getByRole('button',{name:'Save reviewed links'}).click();
+ await expect(page.getByRole('img',{name:'Reviewed scan and identifier relationships'})).toBeVisible({timeout:60000});
+ await page.getByLabel('Traversal',{exact:true}).selectOption('DFS');
+ await expect(page.getByRole('img',{name:'Reviewed scan and identifier relationships'})).toBeVisible({timeout:60000});
  await page.getByRole('navigation',{name:'Workspace'}).getByRole('button',{name:'Settings'}).click();
  await page.getByLabel('Full name').fill('Updated Browser Tester');
  await page.getByRole('button',{name:'Save changes'}).click();
