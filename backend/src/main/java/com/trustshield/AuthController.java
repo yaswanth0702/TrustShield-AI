@@ -18,13 +18,17 @@ public class AuthController {
 
     record Credentials(@NotBlank @Email @Size(max=320) String email,
                        @NotNull @Size(min=1,max=72) String password) {}
+    record Registration(@NotBlank @Email @Size(max=320) String email,
+                        @NotNull @Size(min=1,max=72) String password,
+                        @Size(max=100) String fullName, Boolean acceptTerms, @Size(max=72) String confirmPassword) {}
+    record Name(@NotBlank @Size(max=100) String fullName) {}
     record Refresh(@NotBlank @Size(max=100) String refreshToken) {}
-    record Profile(UUID id,String email,String role) {}
+    record Profile(UUID id,String email,String role,String fullName,boolean emailVerified) {}
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
-    public Map<String,String> register(@Valid @RequestBody Credentials request) {
-        service.register(request.email(),request.password());
+    public Map<String,String> register(@Valid @RequestBody Registration request) {
+        service.register(request.email(),request.password(),request.fullName(),request.acceptTerms(),request.confirmPassword());
         return Map.of("status","registered");
     }
 
@@ -42,7 +46,13 @@ public class AuthController {
     public ResponseEntity<Profile> me(@AuthenticationPrincipal Jwt jwt) {
         var a=repository.activeSession(UUID.fromString(jwt.getSubject()),UUID.fromString(jwt.getClaimAsString("sid")))
             .orElseThrow(AuthService::unauthorized);
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new Profile(a.id(),a.email(),a.role()));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new Profile(a.id(),a.email(),a.role(),a.fullName(),a.emailVerified()));
+    }
+
+    @PatchMapping("/me")
+    public ResponseEntity<Profile> update(@AuthenticationPrincipal Jwt jwt,@Valid @RequestBody Name request) {
+        repository.updateName(UUID.fromString(jwt.getSubject()),service.cleanName(request.fullName()));
+        return me(jwt);
     }
 
     @PostMapping("/logout")

@@ -72,8 +72,8 @@ public class SecurityConfig {
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(a -> a
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                .requestMatchers(HttpMethod.GET,"/actuator/health","/api/docs/openapi.yaml").permitAll()
-                .requestMatchers(HttpMethod.POST,"/api/auth/register","/api/auth/login","/api/auth/refresh").permitAll()
+                .requestMatchers(HttpMethod.GET,"/actuator/health","/api/docs/openapi.yaml","/api/auth/options").permitAll()
+                .requestMatchers(HttpMethod.POST,"/api/auth/register","/api/auth/login","/api/auth/refresh","/api/auth/code","/api/auth/verify","/api/auth/reset").permitAll()
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .requestMatchers("/api/analyst/**").hasAnyRole("ANALYST","ADMIN")
                 .requestMatchers("/api/scans","/api/scans/**","/api/auth/me","/api/auth/logout").authenticated()

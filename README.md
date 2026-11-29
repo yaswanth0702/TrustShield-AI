@@ -19,3 +19,6 @@ Phase 9: training, evaluation, versioned model promotion and inference implement
 
 ## Run the existing local preview
 See [local setup](docs/local-run.md) and [Phase 3 checklist](docs/phase-3.md) and [Phase 4 migration guide](docs/phase-4.md). See [Phase 5 authentication guide](docs/phase-5.md). See [Phase 6 services guide](docs/phase-6.md). See [Phase 7 DSA guide](docs/phase-7.md). See [Phase 8 data guide](docs/phase-8.md). See [Phase 9 model guide](docs/phase-9.md). Keep the application local; TLS and production security gates are pending. A low risk score is not a guarantee of safety.
+
+## Tester onboarding
+See [account onboarding](docs/account-onboarding.md) for separate registration/login screens, profile editing and optional local email verification/recovery. Public access and Google sign-in remain pending.

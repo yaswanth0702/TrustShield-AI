@@ -6,6 +6,8 @@ let refreshFlight = null;
 let generation = 0;
 let pendingKey = null;
 let pendingBody = null;
+let emailEnabled = false;
+let authBusy = false;
 
 function clearSession(message = '') {
   generation++;
@@ -19,7 +21,10 @@ function clearSession(message = '') {
   $('result').textContent = '';
   $('result').hidden = true;
   $('content').value = '';
-  $('password').value = '';
+  for(const id of ['auth','registration','verification','reset-form','profile-form']) $(id).reset();
+  $('profile-panel').open=false;
+  $('profile-message').textContent='';
+  mode('login');
   $('auth-message').textContent = message;
 }
 
@@ -63,34 +68,111 @@ async function api(path, options = {}, retry = true) {
   if (current === generation && response.status === 401) clearSession('Session expired. Sign in again.');
   return response;
 }
-async function authenticate(register) {
-  if ($('login').disabled || !auth.reportValidity()) return;
-  $('login').disabled = $('register').disabled = true;
-  $('auth-message').textContent = '';
-  const credentials = {email:$('email').value.trim(), password:$('password').value};
-  try {
-    if (register) {
-      const res = await publicPost('/api/auth/register',credentials);
-      if (!res.ok) throw Error(res.status===409?'Account cannot be registered. Try signing in.':
-        res.status===429?'Too many attempts. Try again later.':'Registration failed. Check email and password requirements.');
-    }
-    const res = await publicPost('/api/auth/login',credentials);
-    if (!res.ok) throw Error(res.status===429?'Too many attempts. Try again later.':'Sign-in failed. Check your credentials.');
-    generation++;
-    tokens = await res.json();
-    const me = await api('/api/auth/me');
-    if (!me.ok) throw Error('Unable to load account');
-    const profile = await me.json();
-    $('profile').textContent = profile.email + ' · ' + profile.role;
-    $('auth-panel').hidden = true;
-    $('app-panel').hidden = false;
-    $('password').value = '';
-    await loadHistory();
-  } catch (error) { clearSession(error.message); }
-  finally { $('login').disabled = $('register').disabled = false; }
+function mode(name) {
+  for(const panel of ['login','register','verify','reset']) $(panel+'-panel').hidden=panel!==name;
+  $('tab-login').setAttribute('aria-pressed',String(name==='login'));
+  $('tab-register').setAttribute('aria-pressed',String(name==='register'));
+  $('auth-message').textContent='';
 }
-auth.addEventListener('submit',e=>{e.preventDefault();authenticate(false);});
-$('register').addEventListener('click',()=>authenticate(true));
+function message(text){$('auth-message').textContent=text;}
+function validPassword(value){return [...value].length>=12 && new TextEncoder().encode(value).length<=72 && !value.includes('\u0000');}
+function matching(password,confirm){return validPassword(password)&&password===confirm;}
+function renderProfile(profile){
+  $('profile').textContent=(profile.fullName?profile.fullName+' · ':'')+profile.email+' · '+profile.role;
+  $('profile-name').value=profile.fullName||'';
+  $('profile-status').textContent=profile.emailVerified?'Email verified':'Email not verified in local preview';
+}
+async function guarded(button,work){
+  if(authBusy)return;
+  authBusy=true;button.disabled=true;
+  try{await work();}catch(error){message(error.message||'Request failed. Try again.');}
+  finally{authBusy=false;button.disabled=false;}
+}
+async function readOptions(){
+  try{
+    const res=await fetch('/api/auth/options',{cache:'no-store'});
+    if(!res.ok)throw Error();
+    emailEnabled=(await res.json()).emailEnabled===true;
+    $('mail-note').textContent=emailEnabled?'Email verification is required.':'Email delivery is not configured. Local accounts can sign in without verification.';
+  }catch{$('mail-note').textContent='Could not check email settings. Refresh if needed.';}
+  $('forgot').hidden=!emailEnabled;
+}
+async function sendCode(email,purpose){
+  const res=await publicPost('/api/auth/code',{email,purpose});
+  if(!res.ok)throw Error(res.status===429?'Too many requests. Try again later.':'Email service is unavailable.');
+  message('If eligible, a code has been requested. Check your mailbox.');
+}
+async function login(credentials){
+  const res=await publicPost('/api/auth/login',credentials);
+  if(res.status===403){
+    mode('verify');$('verify-email').value=credentials.email;
+    $('verify-password').value='';
+    emailEnabled=true;
+    await sendCode(credentials.email,'VERIFY');
+    return;
+  }
+  if(!res.ok)throw Error(res.status===429?'Too many attempts. Try again later.':'Sign-in failed. Check your credentials.');
+  generation++;tokens=await res.json();
+  const me=await api('/api/auth/me');
+  if(!me.ok){clearSession('Unable to load account');return;}
+  renderProfile(await me.json());
+  $('auth-panel').hidden=true;$('app-panel').hidden=false;
+  for(const id of ['auth','registration','verification','reset-form'])$(id).reset();
+  await loadHistory();
+}
+$('tab-login').addEventListener('click',()=>{if(!authBusy)mode('login');});
+$('tab-register').addEventListener('click',()=>{if(!authBusy)mode('register');});
+document.querySelectorAll('[data-toggle]').forEach(button=>button.addEventListener('click',()=>{
+  const field=$(button.dataset.toggle),show=field.type==='password';
+  field.type=show?'text':'password';
+  button.textContent=show?'Hide password':'Show password';
+  button.setAttribute('aria-pressed',String(show));
+}));
+$('register-password').addEventListener('input',()=>{
+  const value=$('register-password').value;
+  $('strength').value=validPassword(value)?Math.min(4,1+Number([...value].length>=16)+Number(/[0-9]/.test(value))+Number(/[^a-zA-Z0-9]/.test(value))):0;
+  $('strength-label').textContent=validPassword(value)?'Length requirement met. Use a unique passphrase; this is not a security guarantee.':'Use at least 12 characters and no more than 72 UTF-8 bytes.';
+});
+auth.addEventListener('submit',e=>{e.preventDefault();guarded($('login'),()=>login({email:$('email').value.trim(),password:$('password').value}));});
+$('registration').addEventListener('submit',e=>{
+  e.preventDefault();guarded($('register'),async()=>{
+    const data={email:$('register-email').value.trim(),password:$('register-password').value,
+      confirmPassword:$('confirm-password').value,fullName:$('full-name').value.trim(),acceptTerms:$('terms').checked};
+    if(!matching(data.password,data.confirmPassword))throw Error('Passwords must match and meet the length requirements.');
+    const res=await publicPost('/api/auth/register',data);
+    if(!res.ok)throw Error(res.status===409?'Account cannot be registered. Try signing in.':res.status===429?'Too many attempts. Try again later.':'Check your account details.');
+    $('registration').reset();
+    await login({email:data.email,password:data.password});
+  });
+});
+$('forgot').addEventListener('click',()=>{if(!authBusy){const email=$('email').value;mode('reset');$('reset-email').value=email;}});
+$('resend').addEventListener('click',()=>{if($('verify-email').reportValidity())guarded($('resend'),()=>sendCode($('verify-email').value.trim(),'VERIFY'));});
+$('reset-send').addEventListener('click',()=>{if($('reset-email').reportValidity())guarded($('reset-send'),()=>sendCode($('reset-email').value.trim(),'RESET'));});
+$('verification').addEventListener('submit',e=>{e.preventDefault();guarded($('verify-submit'),async()=>{
+  const credentials={email:$('verify-email').value.trim(),password:$('verify-password').value};
+  const res=await publicPost('/api/auth/verify',{...credentials,code:$('verify-code').value});
+  if(!res.ok)throw Error('Verification failed. Check code and password, or request a new code.');
+  $('verification').reset();await login(credentials);
+});});
+$('reset-form').addEventListener('submit',e=>{e.preventDefault();guarded($('reset-submit'),async()=>{
+  const password=$('reset-password').value,email=$('reset-email').value.trim();
+  if(!matching(password,$('reset-confirm').value))throw Error('Passwords must match and meet the length requirements.');
+  const res=await publicPost('/api/auth/reset',{email,password,code:$('reset-code').value});
+  if(!res.ok)throw Error('Reset failed. Check your code or request a new one.');
+  $('reset-form').reset();mode('login');$('email').value=email;message('Password changed. Sign in with your new password.');
+});});
+$('profile-form').addEventListener('submit',async e=>{
+  e.preventDefault();const current=generation;const button=$('save-profile');button.disabled=true;
+  try{
+    const res=await api('/api/auth/me',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fullName:$('profile-name').value.trim()})});
+    if(!res.ok)throw Error('Unable to save profile');
+    const profile=await res.json();if(current!==generation)return;
+    renderProfile(profile);$('profile-message').textContent='Profile saved.';
+  }catch(error){if(current===generation)$('profile-message').textContent=error.message;}
+  finally{button.disabled=false;}
+});
+$('forgot').hidden=true;
+readOptions();
 $('logout').addEventListener('click',async()=>{
   $('logout').disabled = true;
   try {

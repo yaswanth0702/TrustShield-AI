@@ -3,14 +3,46 @@
 <body><main><header>TRUSTSHIELD <span>LOCAL PREVIEW</span></header><h1>Check before you trust.</h1>
 <p>Screen suspicious text and links for warning signs. Rule, spam and phishing model scores are not validated fraud probabilities. A low score does not mean safe.</p>
 <div id="auth-panel">
-<h2>Sign in to your account</h2>
-<form id="auth"><label for="email">Email</label><input id="email" type="email" required maxlength="320" autocomplete="username">
+<div class="auth-tabs" role="group" aria-label="Account access">
+<button id="tab-login" type="button" aria-pressed="true">Sign in</button>
+<button id="tab-register" type="button" aria-pressed="false">Create account</button>
+</div>
+<div id="login-panel"><h2>Welcome back</h2><p>Sign in to your own TrustShield account.</p>
+<form id="auth"><label for="email">Email address</label><input id="email" type="email" required maxlength="320" autocomplete="username">
 <label for="password">Password</label><input id="password" type="password" required maxlength="72" autocomplete="current-password">
-<p class="hint">For new accounts: at least 12 characters, maximum 72 UTF-8 bytes. Use a unique test password. Email ownership is not verified in this local preview.</p>
-<button id="login" type="submit">Sign in</button> <button id="register" type="button" class="secondary">Create account</button></form>
-<p id="auth-message" role="status"></p></div>
+<button type="button" class="link-button" data-toggle="password" aria-pressed="false">Show password</button>
+<button id="login" type="submit" class="wide">Sign in</button></form>
+<p><button id="forgot" type="button" class="link-button">Forgot password?</button></p>
+<p id="mail-note" class="hint">Checking email service availability...</p>
+<p class="hint">Google sign-in is not configured in this local version.</p></div>
+<div id="register-panel" hidden><h2>Create your account</h2><p>No shared credentials required.</p>
+<form id="registration">
+<label for="full-name">Full name</label><input id="full-name" required maxlength="100" autocomplete="name">
+<label for="register-email">Email address</label><input id="register-email" type="email" required maxlength="320" autocomplete="email">
+<label for="register-password">Password</label><input id="register-password" type="password" required minlength="12" maxlength="72" autocomplete="new-password">
+<button type="button" class="link-button" data-toggle="register-password" aria-pressed="false">Show password</button>
+<meter id="strength" min="0" max="4" value="0" aria-label="Password guidance"></meter><p id="strength-label" class="hint">Use a unique password of at least 12 characters (maximum 72 UTF-8 bytes).</p>
+<label for="confirm-password">Confirm password</label><input id="confirm-password" type="password" required maxlength="72" autocomplete="new-password">
+<button type="button" class="link-button" data-toggle="confirm-password" aria-pressed="false">Show password</button>
+<label class="check"><input id="terms" type="checkbox" required> I accept the local preview terms and privacy notice.</label>
+<details><summary>Read terms and privacy notice</summary><p>Local preview v1: use only test or non-sensitive data. Scores are unverified risk indicators, not proof of safety or fraud. Do not rely on them as your sole decision. The app stores your account name, email, hashed password, session records and scan scores/evidence in local PostgreSQL. Raw scan submissions are not intentionally persisted. You can delete individual scans; minimal tombstones remain for retry protection. Do not use real credentials, financial details or other sensitive content. This is not a public production privacy policy.</p></details>
+<button id="register" type="submit" class="wide">Create account</button></form></div>
+<div id="verify-panel" hidden><h2>Verify your email</h2><p>Enter the code sent to your email and your account password.</p><form id="verification">
+<label for="verify-email">Email</label><input id="verify-email" type="email" required maxlength="320" autocomplete="email">
+<label for="verify-code">8-digit code</label><input id="verify-code" required inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="one-time-code">
+<label for="verify-password">Account password</label><input id="verify-password" type="password" required maxlength="72" autocomplete="current-password">
+<button id="verify-submit" type="submit">Verify email</button> <button id="resend" type="button" class="secondary">Send code</button></form></div>
+<div id="reset-panel" hidden><h2>Reset password</h2><p>Request a code, then enter it and choose a new password.</p><form id="reset-form">
+<label for="reset-email">Email</label><input id="reset-email" type="email" required maxlength="320" autocomplete="email">
+<button id="reset-send" type="button" class="secondary">Send reset code</button>
+<label for="reset-code">8-digit code</label><input id="reset-code" required inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="one-time-code">
+<label for="reset-password">New password</label><input id="reset-password" type="password" required minlength="12" maxlength="72" autocomplete="new-password">
+<label for="reset-confirm">Confirm password</label><input id="reset-confirm" type="password" required maxlength="72" autocomplete="new-password">
+<button id="reset-submit" type="submit">Reset password</button></form></div>
+<p id="auth-message" role="status" aria-live="polite"></p></div>
 <div id="app-panel" hidden>
 <div class="account"><span id="profile"></span><button id="logout" class="secondary">Sign out</button></div>
+<details id="profile-panel"><summary>Manage profile</summary><p id="profile-status" class="hint"></p><form id="profile-form"><label for="profile-name">Full name</label><input id="profile-name" required maxlength="100" autocomplete="name"><button id="save-profile" type="submit" class="secondary">Save changes</button></form><p id="profile-message" role="status"></p></details>
 <form id="scan"><label for="type">Scan type</label><select id="type"><option>TEXT</option><option>URL</option><option>SMS</option><option value="URL_ML">URL (ML)</option></select>
 <label for="content">Suspicious content</label><textarea id="content" required maxlength="20000" rows="7" placeholder="Paste text or a URL. Avoid private or sensitive information."></textarea><button type="submit">Analyze</button></form>
 <section id="result" aria-live="polite" hidden></section><h2>Your recent scans</h2><button id="reload" class="secondary">Refresh history</button><div id="history" aria-live="polite"></div></div>

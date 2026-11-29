@@ -48,6 +48,7 @@ services:
       DETECTOR_URL: http://inference:8000
       SCAN_HMAC_SECRET: ${SCAN_HMAC_SECRET:-}
       AUTH_JWT_SECRET: ${AUTH_JWT_SECRET:-}
+      AUTH_EMAIL_ENABLED: 'false'
       SPRING_FLYWAY_BASELINE_ON_MIGRATE: 'true'
     networks: [app, data, detectors]
     read_only: true
