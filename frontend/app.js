@@ -8,6 +8,8 @@ let pendingKey = null;
 let pendingBody = null;
 let emailEnabled = false;
 let authBusy = false;
+let jobTimer = null;
+let jobsFlight = false;
 
 function clearSession(message = '') {
   generation++;
@@ -18,6 +20,9 @@ function clearSession(message = '') {
   $('auth-panel').hidden = false;
   $('profile').textContent = '';
   $('history').replaceChildren();
+  $('jobs').replaceChildren();
+  if(jobTimer!==null)clearTimeout(jobTimer);
+  jobTimer=null;jobsFlight=false;
   $('result').textContent = '';
   $('result').hidden = true;
   $('content').value = '';
@@ -119,6 +124,7 @@ async function login(credentials){
   $('auth-panel').hidden=true;$('app-panel').hidden=false;
   for(const id of ['auth','registration','verification','reset-form'])$(id).reset();
   await loadHistory();
+  await loadJobs();
 }
 $('tab-login').addEventListener('click',()=>{if(!authBusy)mode('login');});
 $('tab-register').addEventListener('click',()=>{if(!authBusy)mode('register');});
@@ -192,15 +198,17 @@ scan.addEventListener('submit',async e=>{
   $('result').textContent='Analyzing...';
   try {
     const body=JSON.stringify({type:$('type').value,content:$('content').value});
-    if(!pendingKey||pendingBody!==body){pendingKey=crypto.randomUUID();pendingBody=body;}
+    const background=$('background-scan').checked;
+    const signature=String(background)+body;
+    if(!pendingKey||pendingBody!==signature){pendingKey=crypto.randomUUID();pendingBody=signature;}
     const key=pendingKey;
-    const res=await api('/api/scans',{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':key},body});
+    const res=await api(background?'/api/jobs':'/api/scans',{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':key},body});
     if(!res.ok) throw Error('Scan failed ('+res.status+'). Check input or retry.');
     const data=await res.json();
     if(current!==generation)return;
     if(pendingKey===key){pendingKey=pendingBody=null;}
-    showResult(data);
-    await loadHistory();
+    if(background){$('result').textContent='Background scan accepted. Job ID: '+data.id;await loadJobs();}
+    else{showResult(data);await loadHistory();}
   }catch(error){if(current===generation)$('result').textContent=error.message;}
   finally{button.disabled=false;}
 });
@@ -235,3 +243,41 @@ async function loadHistory(){
   }catch(error){if(current===generation)$('history').textContent=error.message;}
 }
 $('reload').addEventListener('click',loadHistory);
+
+async function loadJobs(){
+  if(!tokens||jobsFlight)return;
+  const current=generation;jobsFlight=true;
+  if(jobTimer!==null)clearTimeout(jobTimer);
+  jobTimer=null;
+  try{
+    const res=await api('/api/jobs');
+    if(!res.ok)throw Error('Unable to load jobs');
+    const jobs=await res.json();
+    if(current!==generation)return;
+    const box=$('jobs');box.replaceChildren();
+    if(!jobs.length)box.textContent='No background jobs yet.';
+    let pending=false;
+    for(const job of jobs){
+      const row=document.createElement('div');row.className='history-row';
+      const label=document.createElement('span');
+      label.textContent=job.type+' · '+job.state+' · attempts '+job.attempts+(job.errorCode?' · '+job.errorCode:'');
+      row.append(label);
+      if(job.state==='QUEUED'||job.state==='RUNNING')pending=true;
+      if(job.state==='COMPLETED'){
+        const view=document.createElement('button');view.textContent='View result';view.className='secondary';
+        view.addEventListener('click',async()=>{
+          try{
+            const response=await api('/api/scans/'+job.id);
+            if(!response.ok)throw Error('Result unavailable or deleted.');
+            const item=await response.json();if(current===generation)showResult(item);
+          }catch(error){if(current===generation)alert(error.message);}
+        });row.append(view);
+      }
+      box.append(row);
+    }
+    if(pending)jobTimer=setTimeout(loadJobs,2000);
+    else if(jobs.some(job=>job.state==='COMPLETED'))await loadHistory();
+  }catch(error){if(current===generation)$('jobs').textContent=error.message;}
+  finally{if(current===generation)jobsFlight=false;}
+}
+$('reload-jobs').addEventListener('click',loadJobs);

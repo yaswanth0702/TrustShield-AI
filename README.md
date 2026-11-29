@@ -22,3 +22,6 @@ See [local setup](docs/local-run.md) and [Phase 3 checklist](docs/phase-3.md) an
 
 ## Tester onboarding
 See [account onboarding](docs/account-onboarding.md) for separate registration/login screens, profile editing and optional local email verification/recovery. Public access and Google sign-in remain pending.
+
+## Phase 10 distributed processing
+See [Phase 10](docs/phase-10.md) for Redis, Kafka, encrypted background inputs, outbox and worker testing. Local runtime verification pending; no cloud deployment.

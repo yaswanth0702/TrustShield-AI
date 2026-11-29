@@ -49,7 +49,7 @@ public class ScanRepository implements ScanStore {
     }
     @Transactional
     public ScanModels.Result save(UUID owner,String kind,ScanModels.Detection detection,String key,String fingerprint) {
-        UUID id=UUID.randomUUID(), assessment=UUID.randomUUID();
+        UUID id=UUID.randomUUID();
         int inserted=db.update("""
             INSERT INTO app_v1.scans(id,owner_id,kind,state,idempotency_key,request_hmac,deadline_at)
             VALUES(?,?,?,'COMPLETED',?,?,now()+interval '1 hour')
@@ -57,6 +57,12 @@ public class ScanRepository implements ScanStore {
             """,id,owner,kind,key,fingerprint);
         if (inserted==0) return replay(owner,key,fingerprint)
             .orElseThrow(()->new ApiException(HttpStatus.CONFLICT,"IDEMPOTENCY_CONFLICT"));
+        writeAssessment(id,kind,detection);
+        return findById(owner,id).orElseThrow();
+    }
+    // Caller owns the transaction and scan row.
+    public void writeAssessment(UUID id,String kind,ScanModels.Detection detection) {
+        UUID assessment=UUID.randomUUID();
         boolean inconclusive="INCONCLUSIVE".equals(detection.level());
         String scoreKind=inconclusive?"NONE":("SMS".equals(kind)?"SPAM_MODEL_UNCALIBRATED":"URL_ML".equals(kind)?"PHISHING_MODEL_UNCALIBRATED":"HEURISTIC");
         db.update("""
@@ -69,14 +75,13 @@ public class ScanRepository implements ScanStore {
                 INSERT INTO app_v1.evidence(id,assessment_id,position,code,source,source_version,detail)
                 VALUES(?,?,?,'DETECTOR_SIGNAL','local-detector',?,?)
                 """,UUID.randomUUID(),assessment,i,detection.method(),detection.evidence().get(i));
-        return findById(owner,id).orElseThrow();
     }
     @Transactional
     public boolean delete(UUID owner,UUID id) {
         // Retain minimal tombstone and idempotency key to prevent recreation; erase evidence and assessment.
         int changed=db.update("""
             UPDATE app_v1.scans SET deleted_at=now(),updated_at=now(),version=version+1
-            WHERE owner_id=? AND id=? AND deleted_at IS NULL
+            WHERE owner_id=? AND id=? AND deleted_at IS NULL AND state='COMPLETED'
             """,owner,id);
         if(changed==1) db.update("DELETE FROM app_v1.assessments WHERE scan_id=?",id);
         return changed==1;

@@ -19,3 +19,6 @@ docker compose -f docker-compose.yml -f compose.email-test.yml stop mailpit
 docker compose up -d --wait --wait-timeout 180
 ```
 Do not delete volumes. Default-mode regression tests require email mode off. SMTP integration uses configurable host/port/from/auth and mandatory STARTTLS by default; actual provider setup and isolated outbound network are not included. The base Compose explicitly disables mail. Google OIDC needs a configured client, issuer/audience/nonce validation and explicit account-linking policy; not implemented. Public HTTPS needs deployment, domain/URL, production secrets, verified mail sender, review of privacy/terms, distributed abuse limits, and security testing. Never expose this local preview or reuse its unverified account database for a public release. Maven/Docker and mail integration still need runtime verification.
+
+## Local verification record
+Registration and sign-in confirmed in browser; onboarding and model integration test output passed twice. Optional email capture mode, password recovery, Google sign-in and public deployment are not verified or complete.

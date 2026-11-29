@@ -28,3 +28,6 @@ docker compose restart inference
 python scripts/phase9-test.py
 ```
 Only run migration after successful backup. Run previous smoke, phase4, phase5, phase6 outage, phase7 scripts and detector tests to verify compatibility. CI tests synthetic in-memory estimators and missing-model behavior, not real-data accuracy. Unit-test fixture models are never saved or activated. Model training is on CPU, two forest workers. Actual resource use and duration vary. No training data or credentials are committed. No public deployment or paid resources.
+
+## Local verification record
+Developer terminal and UI screenshots confirm 6 ML tests, real SMS and URL training and activation, four healthy containers, onboarding and Phase 9 integration checks passed twice, including persisted model results. SMS Linear SVM C=0.5 historical test accuracy 99.02%, F1 96.55%, 512 test rows (42 TP, 1 FP, 465 TN, 2 FN, 2 negative abstentions); URL forest historical test accuracy 99.53%, F1 99.23%, 23,874 test rows (7305 TP, 11 FP, 16456 TN, 102 FN). Not prospective validation. Core Phase 9 gate passed. Email testing and public production security pending.

@@ -57,6 +57,7 @@ jobs:
       - run: python3 scripts/phase6-test.py --outage
       - run: python3 scripts/phase7-test.py
       - run: python3 scripts/phase9-test.py --no-models
+      - run: python3 scripts/phase10-test.py --outage
       - run: docker compose exec -T inference python /app/benchmark_dsa.py --size 10000
       - if: failure()
         run: docker compose logs --tail=100

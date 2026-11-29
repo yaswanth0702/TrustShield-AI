@@ -39,6 +39,44 @@ services:
       retries: 12
       start_period: 10s
     restart: "on-failure:3"
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server","--appendonly","yes","--maxmemory","96mb","--maxmemory-policy","noeviction"]
+    networks: [events]
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  kafka:
+    image: apache/kafka:3.9.1
+    networks: [events]
+    environment:
+      CLUSTER_ID: '4L6g3nShT-eMCtK--X86sw'
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: 'false'
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_LOG_RETENTION_HOURS: 24
+      KAFKA_HEAP_OPTS: "-Xms256m -Xmx512m"
+    volumes: [kafkadata:/var/lib/kafka/data]
+    healthcheck:
+      test: ["CMD-SHELL","/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 8s
+      retries: 18
+      start_period: 20s
   backend:
     build: ./backend
     environment:
@@ -49,8 +87,10 @@ services:
       SCAN_HMAC_SECRET: ${SCAN_HMAC_SECRET:-}
       AUTH_JWT_SECRET: ${AUTH_JWT_SECRET:-}
       AUTH_EMAIL_ENABLED: 'false'
+      ASYNC_INPUT_KEY: ${ASYNC_INPUT_KEY:?Run bash scripts/init-local.sh first}
+      ASYNC_WORKER_ENABLED: 'false'
       SPRING_FLYWAY_BASELINE_ON_MIGRATE: 'true'
-    networks: [app, data, detectors]
+    networks: [app, data, detectors, events]
     read_only: true
     tmpfs:
       - /tmp
@@ -59,6 +99,42 @@ services:
     cap_drop: [ALL]
     depends_on:
       db:
+        condition: service_healthy
+      inference:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "--max-time", "3", "http://127.0.0.1:8080/actuator/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    restart: "on-failure:3"
+  worker:
+    build: ./backend
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/trustshield
+      SPRING_DATASOURCE_USERNAME: trustshield
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Run bash scripts/init-local.sh first}
+      DETECTOR_URL: http://inference:8000
+      SCAN_HMAC_SECRET: ${SCAN_HMAC_SECRET:-}
+      AUTH_JWT_SECRET: ${AUTH_JWT_SECRET:-}
+      AUTH_EMAIL_ENABLED: 'false'
+      ASYNC_INPUT_KEY: ${ASYNC_INPUT_KEY:?Run bash scripts/init-local.sh first}
+      ASYNC_WORKER_ENABLED: 'true'
+      SPRING_FLYWAY_BASELINE_ON_MIGRATE: 'true'
+    networks: [data, detectors, events]
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    depends_on:
+      backend:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      redis:
         condition: service_healthy
       inference:
         condition: service_healthy
@@ -98,5 +174,9 @@ networks:
     internal: true
   detectors:
     internal: true
+  events:
+    internal: true
 volumes:
   pgdata:
+  redisdata:
+  kafkadata:
