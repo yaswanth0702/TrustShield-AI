@@ -17,7 +17,9 @@ services:
       start_period: 10s
     restart: "on-failure:3"
   inference:
-    build: ./ai-services
+    build:
+      context: .
+      dockerfile: ai-services/Dockerfile
     environment:
       SMS_MODEL_PATH: /models/sms.json
       PYTHONDONTWRITEBYTECODE: "1"

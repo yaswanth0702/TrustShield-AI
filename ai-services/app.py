@@ -7,13 +7,14 @@ from algorithms import PhraseMatcher
 from threat_index import ThreatIndex, canonical_host, lookalike
 from similarity import resembles_template
 from sms_model import classify
+from ml_pipeline.runtime import load as load_trained, assess as assess_trained, model_id
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 from typing import Literal
 
 app = FastAPI(title="TrustShield detector")
 class Request(BaseModel):
-    type: Literal["TEXT", "URL", "SMS"]
+    type: Literal["TEXT", "URL", "SMS", "URL_ML"]
     content: str = Field(min_length=1, max_length=20000)
 
 RULES = {
@@ -35,11 +36,25 @@ def load_sms_model(path):
         raise ValueError("Invalid model artifact")
     return model
 
+@lru_cache(maxsize=2)
+def trained(path,kind):
+    model=load_trained(path,kind)
+    return model,model_id(model)
+
 def analyze(kind, content):
     evidence = []
     score = 0
     if not content.strip():
         raise ValueError("Content must not be blank")
+    if kind in ("SMS","URL_ML"):
+        task="sms" if kind=="SMS" else "url"
+        path=os.environ.get(task.upper()+"_TRAINED_PATH","/models/"+task+"-trained.json")
+        if Path(path).exists() or kind=="URL_ML":
+            try:
+                model,identifier=trained(path,task)
+            except (OSError,ValueError,TypeError,KeyError,AttributeError,OverflowError):
+                raise HTTPException(503,"Trained model not available")
+            return assess_trained(model,content,identifier)
     if kind == "SMS":
         try:
             model = load_sms_model(os.environ.get("SMS_MODEL_PATH", "/models/sms.json"))

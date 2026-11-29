@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TrustShield AI</title><link rel="stylesheet" href="/style.css"></head>
 <body><main><header>TRUSTSHIELD <span>LOCAL PREVIEW</span></header><h1>Check before you trust.</h1>
-<p>Screen suspicious text and links for warning signs. Rule and spam scores are not validated fraud probabilities. A low score does not mean safe.</p>
+<p>Screen suspicious text and links for warning signs. Rule, spam and phishing model scores are not validated fraud probabilities. A low score does not mean safe.</p>
 <div id="auth-panel">
 <h2>Sign in to your account</h2>
 <form id="auth"><label for="email">Email</label><input id="email" type="email" required maxlength="320" autocomplete="username">
@@ -11,7 +11,7 @@
 <p id="auth-message" role="status"></p></div>
 <div id="app-panel" hidden>
 <div class="account"><span id="profile"></span><button id="logout" class="secondary">Sign out</button></div>
-<form id="scan"><label for="type">Scan type</label><select id="type"><option>TEXT</option><option>URL</option><option>SMS</option></select>
+<form id="scan"><label for="type">Scan type</label><select id="type"><option>TEXT</option><option>URL</option><option>SMS</option><option value="URL_ML">URL (ML)</option></select>
 <label for="content">Suspicious content</label><textarea id="content" required maxlength="20000" rows="7" placeholder="Paste text or a URL. Avoid private or sensitive information."></textarea><button type="submit">Analyze</button></form>
 <section id="result" aria-live="polite" hidden></section><h2>Your recent scans</h2><button id="reload" class="secondary">Refresh history</button><div id="history" aria-live="polite"></div></div>
 </main><script src="/app.js"></script></body></html>

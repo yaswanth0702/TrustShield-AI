@@ -7,6 +7,7 @@ import org.springframework.context.annotation.Configuration;
 public class DetectorConfiguration {
     @Bean DetectorStrategy textDetector(PythonDetectorClient client) { return strategy("TEXT",client); }
     @Bean DetectorStrategy urlDetector(PythonDetectorClient client) { return strategy("URL",client); }
+    @Bean DetectorStrategy urlMlDetector(PythonDetectorClient client) { return strategy("URL_ML",client); }
     @Bean DetectorStrategy smsDetector(PythonDetectorClient client) { return strategy("SMS",client); }
 
     private DetectorStrategy strategy(String type,PythonDetectorClient client) {

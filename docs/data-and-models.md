@@ -19,3 +19,6 @@ No paid API or external scan is required for the initial local detector.
 
 ## Phase 8 pipeline
 See [Phase 8](phase-8.md). The earlier raw SMS trainer is a historical baseline; Phase 9 must consume prepared, checksum-verified real splits and apply matching feature transformations at inference. Do not train on fixture outputs or mix test data into training.
+
+## Phase 9 training
+Use [Phase 9 guide](phase-9.md). The new trainer consumes only the catalogued nonfixture Phase 8 artifacts; existing raw SMS baseline remains compatibility-only. The inference service uses shared preprocessing and portable JSON artifacts. Model scores are not calibrated fraud probabilities.

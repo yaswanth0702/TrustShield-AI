@@ -58,7 +58,7 @@ public class ScanRepository implements ScanStore {
         if (inserted==0) return replay(owner,key,fingerprint)
             .orElseThrow(()->new ApiException(HttpStatus.CONFLICT,"IDEMPOTENCY_CONFLICT"));
         boolean inconclusive="INCONCLUSIVE".equals(detection.level());
-        String scoreKind=inconclusive?"NONE":("SMS".equals(kind)?"SPAM_MODEL_UNCALIBRATED":"HEURISTIC");
+        String scoreKind=inconclusive?"NONE":("SMS".equals(kind)?"SPAM_MODEL_UNCALIBRATED":"URL_ML".equals(kind)?"PHISHING_MODEL_UNCALIBRATED":"HEURISTIC");
         db.update("""
             INSERT INTO app_v1.assessments(id,scan_id,policy_version,status,score,score_kind,level,method)
             VALUES(?,?,'sync-preview-v1',?,?,?,?,?)

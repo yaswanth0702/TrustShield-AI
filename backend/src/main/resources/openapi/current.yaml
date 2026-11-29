@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "TrustShield AI current local API",
-    "version": "0.6.0",
+    "version": "0.9.0",
     "description": "Implemented synchronous local preview, not the future asynchronous /api/v1 contract. Heuristic/spam scores are not validated fraud probabilities."
   },
   "servers": [
@@ -592,7 +592,8 @@
             "enum": [
               "TEXT",
               "URL",
-              "SMS"
+              "SMS",
+              "URL_ML"
             ]
           },
           "content": {
@@ -623,7 +624,8 @@
             "enum": [
               "TEXT",
               "URL",
-              "SMS"
+              "SMS",
+              "URL_ML"
             ]
           },
           "score": {
@@ -640,7 +642,9 @@
               "LIMITED_SIGNALS",
               "SPAM_SIGNALS",
               "LIMITED_SPAM_SIGNALS",
-              "INCONCLUSIVE"
+              "INCONCLUSIVE",
+              "PHISHING_SIGNALS",
+              "LIMITED_PHISHING_SIGNALS"
             ]
           },
           "evidence": {

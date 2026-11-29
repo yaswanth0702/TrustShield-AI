@@ -124,7 +124,7 @@ scan.addEventListener('submit',async e=>{
 });
 function showResult(data){
   $('result').hidden=false;
-  $('result').textContent=(data.score===null?'Assessment unavailable':(data.type==='SMS'?'Spam model score: ':'Risk indicator: ')+data.score+'/100')+' · '+data.level+
+  $('result').textContent=(data.score===null?'Assessment unavailable':(data.type==='SMS'?'Spam model score: ':data.type==='URL_ML'?'Phishing model score: ':'Risk indicator: ')+data.score+'/100')+' · '+data.level+
     '\n\n'+(data.evidence.length?data.evidence.map(x=>'• '+x).join('\n'):'No configured warning signs found.')+
     '\nMethod: '+data.method+'\nVerify independently before sending money or credentials.\nScan ID: '+data.id;
 }

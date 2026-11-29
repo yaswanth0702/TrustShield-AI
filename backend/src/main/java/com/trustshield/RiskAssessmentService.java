@@ -17,10 +17,13 @@ public class RiskAssessmentService {
            result.level()==null||result.method()==null)throw invalid();
         int score=result.score();
         if("SMS".equals(type)){
-            if(!SMS_LEVELS.contains(result.level())||!"sms-nb-v1".equals(result.method()))throw invalid();
+            if(!SMS_LEVELS.contains(result.level())||!("sms-nb-v1".equals(result.method())||result.method().matches("sms-ml-[0-9a-f]{20}")))throw invalid();
             if("INCONCLUSIVE".equals(result.level())){
                 if(score!=0)throw invalid();
             }else if(!result.level().equals(score>=50?"SPAM_SIGNALS":"LIMITED_SPAM_SIGNALS"))throw invalid();
+        }else if("URL_ML".equals(type)){
+            if(!result.method().matches("url-ml-[0-9a-f]{20}")||
+               !result.level().equals(score>=50?"PHISHING_SIGNALS":"LIMITED_PHISHING_SIGNALS"))throw invalid();
         }else{
             if(!RULE_LEVELS.contains(result.level())||!Set.of("heuristic-v1","heuristic-v2").contains(result.method()))throw invalid();
             if(!result.level().equals(score>=60?"HIGH":score>=25?"REVIEW":"LIMITED_SIGNALS"))throw invalid();

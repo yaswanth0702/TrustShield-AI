@@ -1,0 +1,10 @@
+.git
+.env
+backups/
+data/
+models/
+.venv/
+**/__pycache__/
+**/target/
+**/node_modules/
+**/.pytest_cache/

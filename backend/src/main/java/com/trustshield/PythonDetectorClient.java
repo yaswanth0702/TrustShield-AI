@@ -3,6 +3,7 @@ package com.trustshield;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.Semaphore;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.beans.factory.annotation.Value;
@@ -24,7 +25,7 @@ public class PythonDetectorClient {
     }
     PythonDetectorClient(RestClient client,MeterRegistry metrics) {
         this.client=client;this.metrics=metrics;
-        circuits=Map.of("TEXT",newCircuit(),"URL",newCircuit(),"SMS",newCircuit());
+        circuits=Map.of("TEXT",newCircuit(),"URL",newCircuit(),"SMS",newCircuit(),"URL_ML",newCircuit());
     }
     private static DetectorCircuitBreaker newCircuit(){
         return new DetectorCircuitBreaker(3,Duration.ofSeconds(15),System::nanoTime);
@@ -69,7 +70,7 @@ public class PythonDetectorClient {
             }catch(RestClientResponseException ex){
                 int status=ex.getStatusCode().value();
                 if(status==422)throw new ApiException(HttpStatus.BAD_REQUEST,"INVALID_SCAN_INPUT");
-                if(status==503&&"SMS".equals(request.type()))throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,"MODEL_UNAVAILABLE");
+                if(status==503&&Set.of("SMS","URL_ML").contains(request.type()))throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,"MODEL_UNAVAILABLE");
                 if(status!=502&&status!=503&&status!=504)
                     throw new ApiException(HttpStatus.BAD_GATEWAY,"DETECTOR_RESPONSE_ERROR");
                 if(i==1)throw unavailable();

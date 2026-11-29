@@ -27,10 +27,12 @@ def test_oversize():
     assert client.post("/analyze", json={"type": "TEXT", "content": "x"*20001}).status_code == 422
 
 def test_sms_missing_model(monkeypatch, tmp_path):
+    monkeypatch.setenv("SMS_TRAINED_PATH",str(tmp_path/"absent-trained.json"))
     monkeypatch.setenv("SMS_MODEL_PATH", str(tmp_path / "absent.json"))
     assert client.post("/analyze", json={"type":"SMS","content":"claim prize"}).status_code == 503
 
 def test_sms_model(monkeypatch, tmp_path):
+    monkeypatch.setenv("SMS_TRAINED_PATH",str(tmp_path/"absent-trained.json"))
     import json
     from sms_model import train
     model = train([("spam","claim prize"),("spam","claim prize"),("ham","meet lunch"),("ham","meet lunch")])
@@ -61,3 +63,19 @@ def test_unicode_hostname_and_control_characters():
     assert analyze("URL","https://straße.example")["score"] == 20
     assert client.post("/analyze",json={"type":"URL","content":"https://bad..example"}).status_code == 422
     assert client.post("/analyze",json={"type":"URL","content":"https://example.com/\u0000"}).status_code == 422
+
+def test_trained_url_unavailable(monkeypatch,tmp_path):
+    monkeypatch.setenv("URL_TRAINED_PATH",str(tmp_path/"absent.json"))
+    assert client.post("/analyze",json={"type":"URL_ML","content":"https://example.invalid"}).status_code==503
+
+def test_trained_url_runtime(monkeypatch):
+    import app as module
+    from ml_pipeline.runtime import FEATURES, model_id
+    # In-memory fixture only; never activate or report as a trained model.
+    fixture={"kind":"url","algorithm":"logistic","weights":[0]*len(FEATURES),"bias":1}
+    monkeypatch.setattr(module,"trained",lambda path,kind:(fixture,model_id(fixture)))
+    result=client.post("/analyze",json={"type":"URL_ML","content":"https://example.invalid"})
+    assert result.status_code==200
+    assert result.json()["level"]=="PHISHING_SIGNALS"
+    assert result.json()["method"].startswith("url-ml-")
+    assert client.post("/analyze",json={"type":"URL_ML","content":"file:///example"}).status_code==422
