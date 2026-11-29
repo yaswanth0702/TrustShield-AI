@@ -43,7 +43,7 @@ jobs:
       - run: mvn -B -ntp -f backend/pom.xml verify
   smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - run: bash scripts/test-init-local.sh
@@ -61,6 +61,7 @@ jobs:
       - run: python3 scripts/phase10-test.py --outage
       - run: python3 scripts/phase11-test.py --no-models
       - run: python3 scripts/phase13-test.py --outage
+      - run: python3 scripts/phase14-test.py --outage
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

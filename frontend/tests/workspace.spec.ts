@@ -55,6 +55,15 @@ test('registration, scan, history, background job, profile, mobile and logout',a
  await expect(page.getByRole('img',{name:'Reviewed scan and identifier relationships'})).toBeVisible({timeout:60000});
  await page.getByLabel('Traversal',{exact:true}).selectOption('DFS');
  await expect(page.getByRole('img',{name:'Reviewed scan and identifier relationships'})).toBeVisible({timeout:60000});
+ await page.getByRole('navigation',{name:'Workspace'}).getByRole('button',{name:'Media inspection'}).click();
+ const wav=Buffer.alloc(44+32000);
+ wav.write('RIFF',0);wav.writeUInt32LE(wav.length-8,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(16000,24);wav.writeUInt32LE(32000,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(32000,40);
+ await page.getByLabel('Choose a file').setInputFiles({name:'fixture.wav',mimeType:'audio/wav',buffer:wav});
+ await expect(page.getByRole('button',{name:'Inspect file'})).toBeDisabled();
+ await page.getByLabel(/I have permission to inspect this file/).check();
+ await page.getByRole('button',{name:'Inspect file'}).click();
+ await expect(page.getByRole('heading',{name:'WAV inspection'})).toBeVisible({timeout:50000});
+ await expect(page.getByText('Authenticity not assessed',{exact:true})).toBeVisible();
  await page.getByRole('navigation',{name:'Workspace'}).getByRole('button',{name:'Settings'}).click();
  await page.getByLabel('Full name').fill('Updated Browser Tester');
  await page.getByRole('button',{name:'Save changes'}).click();

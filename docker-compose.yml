@@ -92,6 +92,25 @@ services:
       timeout: 8s
       retries: 24
       start_period: 30s
+  media:
+    build: ./media-services
+    networks: [media]
+    read_only: true
+    init: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    mem_limit: 768m
+    cpus: 1.5
+    pids_limit: 64
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).close()"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: "on-failure:3"
   backend:
     build: ./backend
     environment:
@@ -106,7 +125,7 @@ services:
       ASYNC_INPUT_KEY: ${ASYNC_INPUT_KEY:?Run bash scripts/init-local.sh first}
       ASYNC_WORKER_ENABLED: 'false'
       SPRING_FLYWAY_BASELINE_ON_MIGRATE: 'true'
-    networks: [app, data, detectors, events, graph]
+    networks: [app, data, detectors, events, graph, media]
     read_only: true
     tmpfs:
       - /tmp
@@ -194,6 +213,8 @@ networks:
   events:
     internal: true
   graph:
+    internal: true
+  media:
     internal: true
 volumes:
   pgdata:

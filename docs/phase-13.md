@@ -29,3 +29,6 @@ export PATH="$(brew --prefix node@22)/bin:$PATH"
 npm run typecheck && npm test
 ```
 No new frontend dependencies. Preserve .env, existing model artifacts and volumes. If Neo4j startup exceeds memory available to Docker Desktop, adjust local Docker resource limits rather than using paid hosting. Full Docker/Neo4j/Maven/Playwright tests not yet executed by author. Semantic retrieval is optional and deferred. Core Phase 12 verified by developer screenshot; Phase 13 is a local preview only.
+
+## Local verification
+Developer screenshots confirm eight healthy services, reviewed links, normalization/deduplication, BFS/DFS, Jaccard, connected clusters, owner isolation, Kafka redelivery, deletion fencing, reviewed link removal, Neo4j outage and recovery, durable review, scan isolation, explicit rebuild, prior core regressions, TypeScript and one Playwright test (8.3 seconds total). Core Phase 13 local gate passed.

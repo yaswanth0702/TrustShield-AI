@@ -1,12 +1,13 @@
 import Head from 'next/head';
 import {useEffect,useRef,useState,type FormEvent,type ReactNode} from 'react';
 import {Auth} from '../components/Auth';
+import {MediaPanel} from '../components/MediaPanel';
 import {GraphPanel} from '../components/GraphPanel';
 import {Report,Status} from '../components/Report';
 import {Session,errorText,high,human,kindLabel,kinds,jsonBody,type Scan,type Job,type Profile} from '../lib/api';
 
-type View='Overview'|'New scan'|'Scan history'|'Background jobs'|'Settings'|'Relationship graph';
-const nav:View[]=['Overview','New scan','Scan history','Background jobs','Relationship graph','Settings'];
+type View='Overview'|'New scan'|'Scan history'|'Background jobs'|'Settings'|'Relationship graph'|'Media inspection';
+const nav:View[]=['Overview','New scan','Scan history','Background jobs','Relationship graph','Media inspection','Settings'];
 function Glyph({name}:{name:string}){
   const paths:Record<string,ReactNode>={
     shield:<><path d="M12 3 4 6v6c0 5 4 8 8 10 4-2 8-5 8-10V6z"/><path d="m8 12 3 3 5-6"/></>,
@@ -97,6 +98,7 @@ function Dashboard({session,profile,setProfile}:{session:Session;profile:Profile
  {view==='Scan history'&&<History {...historyProps}/>}
  {view==='Background jobs'&&<section className="card"><div className="section-head"><div><h2>Background jobs</h2><p className="small muted">Refreshes every 3 seconds while the tab is visible. Latest 20 jobs.</p></div><button className="secondary" disabled={jobsLoading} onClick={()=>void loadJobs()}>Refresh jobs</button></div>{jobError&&<p role="alert" className="notice">{jobError}</p>}{!jobs.length&&<div className="empty">{jobsLoading?'Loading jobs…':'No background jobs yet.'}</div>}{jobs.map(j=><article className="record" key={j.id}><div className="record-main"><strong>{kindLabel(j.type)}</strong><span className="small muted">{new Date(j.createdAt).toLocaleString()} · Attempts: {j.attempts}</span>{j.errorCode&&<span className="small wrap">{j.errorCode}</span>}</div><Status value={j.state}/>{j.state==='COMPLETED'&&<button className="secondary" onClick={()=>void openResult(j.id)}>View result</button>}</article>)}</section>}
  {view==='Relationship graph'&&<GraphPanel session={session} records={records}/>}
+ {view==='Media inspection'&&<MediaPanel session={session}/>}
  {view==='Settings'&&<Settings profile={profile} onSave={async name=>{const updated=await session.json<Profile>('/api/auth/me',jsonBody({fullName:name},'PATCH'));if(active())setProfile(updated);}}/>}
  <footer>TrustShield AI · Local preview · Independent verification is always recommended.</footer></main></div>;
 }

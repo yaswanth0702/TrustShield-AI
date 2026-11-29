@@ -76,7 +76,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST,"/api/auth/register","/api/auth/login","/api/auth/refresh","/api/auth/code","/api/auth/verify","/api/auth/reset").permitAll()
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .requestMatchers("/api/analyst/**").hasAnyRole("ANALYST","ADMIN")
-                .requestMatchers("/api/scans","/api/scans/**","/api/jobs","/api/jobs/**","/api/graph","/api/graph/**","/api/auth/me","/api/auth/logout").authenticated()
+                .requestMatchers("/api/scans","/api/scans/**","/api/jobs","/api/jobs/**","/api/graph","/api/graph/**","/api/media/inspect","/api/auth/me","/api/auth/logout").authenticated()
                 .anyRequest().denyAll())
             .exceptionHandling(e -> e.authenticationEntryPoint(entryPoint).accessDeniedHandler(denied))
             .oauth2ResourceServer(o -> o.authenticationEntryPoint(entryPoint).accessDeniedHandler(denied).jwt(j -> j.decoder(decoder).jwtAuthenticationConverter(jwt -> {

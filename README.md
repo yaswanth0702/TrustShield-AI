@@ -34,3 +34,6 @@ The frontend uses a static Next.js/React/TypeScript export with Tailwind CSS, ex
 
 ## Phase 13 reviewed relationship graph
 Neo4j derived graph, Kafka refresh events, owner-scoped identifier fingerprints, bounded BFS/DFS, union-find and Jaccard overlap. See [Phase 13](docs/phase-13.md). Runtime verification pending.
+
+## Phase 14 multimedia inspection (partial milestone)
+See [Phase 14](docs/phase-14.md). Isolated PDF/OCR/QR/audio/video inspection with explicit unassessed authenticity. Deepfake/synthetic-voice classifiers and durable multimedia jobs are not implemented. Runtime verification pending.

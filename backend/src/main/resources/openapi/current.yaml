@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "TrustShield AI current local API",
-    "version": "0.13.0",
+    "version": "0.14.0",
     "description": "Implemented synchronous local preview, not the future asynchronous /api/v1 contract. Heuristic/spam scores are not validated fraud probabilities."
   },
   "servers": [
@@ -975,6 +975,56 @@
           }
         }
       }
+    },
+    "/api/media/inspect": {
+      "post": {
+        "operationId": "inspectMedia",
+        "description": "Authenticated, synchronous, ephemeral inspection only. No raw content or report persistence. Maximum 8 MiB. No authenticity classifier.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sampled evidence report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "413": {
+            "description": "Upload too large (may be rejected by gateway)"
+          },
+          "415": {
+            "description": "Unsupported request content type"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "502": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1586,6 +1636,120 @@
             "enum": [
               true
             ]
+          }
+        }
+      },
+      "MediaReport": {
+        "type": "object",
+        "required": [
+          "format",
+          "method",
+          "authenticity",
+          "status",
+          "textCharacters",
+          "qrDetected",
+          "qrDecoded",
+          "evidence",
+          "limitations"
+        ],
+        "properties": {
+          "format": {
+            "type": "string",
+            "enum": [
+              "PDF",
+              "PNG",
+              "JPEG",
+              "WAV",
+              "MP3",
+              "MP4"
+            ]
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "media-inspection-v1"
+            ]
+          },
+          "authenticity": {
+            "type": "string",
+            "enum": [
+              "NOT_ASSESSED"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "REVIEW",
+              "LIMITED_INSPECTION"
+            ]
+          },
+          "textCharacters": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 40000
+          },
+          "qrDetected": {
+            "type": "boolean"
+          },
+          "qrDecoded": {
+            "type": "boolean"
+          },
+          "width": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0
+          },
+          "height": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0
+          },
+          "pages": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0
+          },
+          "pagesSampled": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0
+          },
+          "durationSeconds": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0
+          },
+          "audioSampleSeconds": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0
+          },
+          "audioRms": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0
+          },
+          "audioClippedFraction": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0
+          },
+          "videoFramesSampled": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "limitations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       }
