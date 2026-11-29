@@ -22,3 +22,6 @@ Optional measured local benchmark: `python3 scripts/benchmark_async.py --count 1
 
 ## Startup hotfix
 Corrected a malformed shell expression in init-local.sh and added authenticated /api/jobs routes to SecurityConfig (owner scoping remains in repository/controller). Run `bash scripts/test-init-local.sh` to check upgrade and repeated initialization without altering real credentials. Then run `bash scripts/init-local.sh` before Compose commands. Full runtime verification remains pending.
+
+## Local verification record
+Developer screenshots confirm seven healthy services, async acceptance, owner isolation, deduplication, outbox, Kafka redelivery, persistence and ciphertext cleanup; terminal failure and DLQ; Kafka, Redis and worker recovery; all chained regressions passed. Ten-job synthetic local benchmark: acceptance p50 21.32 ms, p95/max 45.044 ms; observed completion p50 1551.624 ms, p95/max 2664.022 ms; elapsed 2.727 seconds including polling. Not a production capacity measurement. Core Phase 10 gate passed.

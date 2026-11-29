@@ -3,7 +3,7 @@
 Privacy-conscious digital fraud risk screening. Private, local-first development; no paid resources without approval.
 
 ## Development status
-Phase 9: training, evaluation, versioned model promotion and inference implementation; local training and runtime verification pending. Phases 3-8 passed core local checks (developer screenshots). No validated real-data model, distributed processing or public deployment yet.
+Phases 1–10 passed core local checks (developer screenshots). Phase 11 combined risk assessment implementation pending runtime verification. Historical holdout models and local distributed system verified; no public deployment.
 
 ## Design documentation
 - [Architecture overview](docs/architecture.md)
@@ -24,4 +24,7 @@ See [local setup](docs/local-run.md) and [Phase 3 checklist](docs/phase-3.md) an
 See [account onboarding](docs/account-onboarding.md) for separate registration/login screens, profile editing and optional local email verification/recovery. Public access and Google sign-in remain pending.
 
 ## Phase 10 distributed processing
-See [Phase 10](docs/phase-10.md) for Redis, Kafka, encrypted background inputs, outbox and worker testing. Local runtime verification pending; no cloud deployment.
+See [Phase 10](docs/phase-10.md) for Redis, Kafka, encrypted background inputs, outbox and worker testing. Core local runtime verification passed; no cloud deployment.
+
+## Phase 11 risk aggregation
+See [Phase 11](docs/phase-11.md) for combined assessments, independent score semantics, detector provenance and partial results.

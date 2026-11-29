@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "TrustShield AI current local API",
-    "version": "0.10.0",
+    "version": "0.11.0",
     "description": "Implemented synchronous local preview, not the future asynchronous /api/v1 contract. Heuristic/spam scores are not validated fraud probabilities."
   },
   "servers": [
@@ -934,7 +934,9 @@
               "TEXT",
               "URL",
               "SMS",
-              "URL_ML"
+              "URL_ML",
+              "SMS_RISK",
+              "URL_RISK"
             ]
           },
           "content": {
@@ -966,7 +968,9 @@
               "TEXT",
               "URL",
               "SMS",
-              "URL_ML"
+              "URL_ML",
+              "SMS_RISK",
+              "URL_RISK"
             ]
           },
           "score": {
@@ -1000,6 +1004,9 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "riskReport": {
+            "$ref": "#/components/schemas/RiskReport"
           }
         }
       },
@@ -1096,7 +1103,9 @@
               "TEXT",
               "URL",
               "SMS",
-              "URL_ML"
+              "URL_ML",
+              "SMS_RISK",
+              "URL_RISK"
             ]
           },
           "state": {
@@ -1131,6 +1140,126 @@
           "deadlineAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "RiskComponent": {
+        "type": "object",
+        "required": [
+          "detector",
+          "status",
+          "score",
+          "scoreKind",
+          "level",
+          "method",
+          "observedAt",
+          "errorCode",
+          "evidence"
+        ],
+        "properties": {
+          "detector": {
+            "type": "string",
+            "enum": [
+              "TEXT",
+              "URL",
+              "SMS",
+              "URL_ML"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "AVAILABLE",
+              "INCONCLUSIVE",
+              "UNAVAILABLE"
+            ]
+          },
+          "score": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 100
+          },
+          "scoreKind": {
+            "type": "string",
+            "enum": [
+              "HEURISTIC",
+              "SPAM_MODEL_UNCALIBRATED",
+              "PHISHING_MODEL_UNCALIBRATED",
+              "NONE"
+            ]
+          },
+          "level": {
+            "type": "string",
+            "nullable": true
+          },
+          "method": {
+            "type": "string",
+            "nullable": true
+          },
+          "observedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "errorCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "RiskReport": {
+        "type": "object",
+        "required": [
+          "policyVersion",
+          "status",
+          "level",
+          "disagreement",
+          "components",
+          "guidance"
+        ],
+        "properties": {
+          "policyVersion": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "AVAILABLE",
+              "PARTIAL",
+              "INCONCLUSIVE"
+            ]
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "HIGH",
+              "REVIEW",
+              "LIMITED_SIGNALS",
+              "INCONCLUSIVE"
+            ]
+          },
+          "disagreement": {
+            "type": "boolean"
+          },
+          "components": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "$ref": "#/components/schemas/RiskComponent"
+            }
+          },
+          "guidance": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       }

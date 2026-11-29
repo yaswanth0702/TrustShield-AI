@@ -13,23 +13,30 @@ import java.util.UUID;
 @Repository
 public class ScanRepository implements ScanStore {
     private final JdbcTemplate db;
+    private final com.fasterxml.jackson.databind.ObjectMapper json=new com.fasterxml.jackson.databind.ObjectMapper();
     public ScanRepository(JdbcTemplate db) { this.db=db; }
     record Stored(UUID id,UUID assessment,String kind,Integer score,String level,String method,
-                  OffsetDateTime created,String fingerprint) {}
+                  OffsetDateTime created,String fingerprint,String riskJson) {}
     private static final String SELECT = """
-        SELECT s.id,a.id AS assessment_id,s.kind,a.score,a.level,a.method,s.created_at,s.request_hmac
+        SELECT s.id,a.id AS assessment_id,s.kind,a.score,a.level,a.method,s.created_at,s.request_hmac,a.risk_report::text AS risk_json
         FROM app_v1.scans s JOIN app_v1.assessments a ON a.scan_id=s.id
-        WHERE s.owner_id=? AND s.deleted_at IS NULL AND a.policy_version='sync-preview-v1'
+        WHERE s.owner_id=? AND s.deleted_at IS NULL AND a.policy_version IN ('sync-preview-v1','risk-aggregation-v1')
         """;
     private List<Stored> find(String sql,Object... args) {
         return db.query(sql,(rs,n)->new Stored(rs.getObject("id",UUID.class),rs.getObject("assessment_id",UUID.class),
             rs.getString("kind"),rs.getObject("score",Integer.class),rs.getString("level"),rs.getString("method"),
-            rs.getObject("created_at",OffsetDateTime.class),rs.getString("request_hmac")),args);
+            rs.getObject("created_at",OffsetDateTime.class),rs.getString("request_hmac"),rs.getString("risk_json")),args);
     }
     private ScanModels.Result result(Stored s) {
         List<String> evidence=db.queryForList("SELECT detail FROM app_v1.evidence WHERE assessment_id=? ORDER BY position",
             String.class,s.assessment());
-        return new ScanModels.Result(s.id(),s.kind(),s.score(),s.level(),evidence,s.method(),s.created());
+        RiskReport report=null;
+        if(s.riskJson()!=null){
+            try{report=json.readValue(s.riskJson(),RiskReport.class);}
+            catch(com.fasterxml.jackson.core.JsonProcessingException ex){throw new IllegalStateException("Stored risk report invalid");}
+            evidence=RiskAggregationPolicy.flatten(report);
+        }
+        return new ScanModels.Result(s.id(),s.kind(),s.score(),s.level(),evidence,s.method(),s.created(),report);
     }
     @Transactional(readOnly=true)
     public Optional<ScanModels.Result> findById(UUID owner,UUID id) {
@@ -63,6 +70,10 @@ public class ScanRepository implements ScanStore {
     // Caller owns the transaction and scan row.
     public void writeAssessment(UUID id,String kind,ScanModels.Detection detection) {
         UUID assessment=UUID.randomUUID();
+        if(detection.riskReport()!=null){
+            writeCombined(id,assessment,detection.riskReport());
+            return;
+        }
         boolean inconclusive="INCONCLUSIVE".equals(detection.level());
         String scoreKind=inconclusive?"NONE":("SMS".equals(kind)?"SPAM_MODEL_UNCALIBRATED":"URL_ML".equals(kind)?"PHISHING_MODEL_UNCALIBRATED":"HEURISTIC");
         db.update("""
@@ -75,6 +86,24 @@ public class ScanRepository implements ScanStore {
                 INSERT INTO app_v1.evidence(id,assessment_id,position,code,source,source_version,detail)
                 VALUES(?,?,?,'DETECTOR_SIGNAL','local-detector',?,?)
                 """,UUID.randomUUID(),assessment,i,detection.method(),detection.evidence().get(i));
+    }
+    private void writeCombined(UUID id,UUID assessment,RiskReport report){
+        String serialized;
+        try{serialized=json.writeValueAsString(report);}
+        catch(com.fasterxml.jackson.core.JsonProcessingException ex){throw new IllegalStateException("Risk report serialization failed");}
+        db.update("""
+            INSERT INTO app_v1.assessments(id,scan_id,policy_version,status,score,score_kind,level,method,risk_report)
+            VALUES(?,?,?,?,NULL,'NONE',?,?,CAST(? AS jsonb))
+            """,assessment,id,report.policyVersion(),report.status(),report.level(),report.policyVersion(),serialized);
+        int position=0;
+        for(var component:report.components()){
+            for(String detail:component.evidence())
+                db.update("""
+                    INSERT INTO app_v1.evidence(id,assessment_id,position,code,source,source_version,observed_at,detail)
+                    VALUES(?,?,?,'DETECTOR_SIGNAL',?,?,?,?)
+                    """,UUID.randomUUID(),assessment,position++,component.detector(),component.method(),
+                    OffsetDateTime.parse(component.observedAt()),detail);
+        }
     }
     @Transactional
     public boolean delete(UUID owner,UUID id) {

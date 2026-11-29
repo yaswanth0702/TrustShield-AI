@@ -43,7 +43,7 @@
 <div id="app-panel" hidden>
 <div class="account"><span id="profile"></span><button id="logout" class="secondary">Sign out</button></div>
 <details id="profile-panel"><summary>Manage profile</summary><p id="profile-status" class="hint"></p><form id="profile-form"><label for="profile-name">Full name</label><input id="profile-name" required maxlength="100" autocomplete="name"><button id="save-profile" type="submit" class="secondary">Save changes</button></form><p id="profile-message" role="status"></p></details>
-<form id="scan"><label for="type">Scan type</label><select id="type"><option>TEXT</option><option>URL</option><option>SMS</option><option value="URL_ML">URL (ML)</option></select>
+<form id="scan"><label for="type">Scan type</label><select id="type"><option>TEXT</option><option>URL</option><option>SMS</option><option value="URL_ML">URL (ML)</option><option value="SMS_RISK">SMS (combined assessment)</option><option value="URL_RISK">URL (combined assessment)</option></select>
 <label for="content">Suspicious content</label><textarea id="content" required maxlength="20000" rows="7" placeholder="Paste text or a URL. Avoid private or sensitive information."></textarea><label class="check"><input id="background-scan" type="checkbox"> Run as a background scan (temporary encrypted input storage)</label><button type="submit">Analyze</button></form>
 <section id="result" aria-live="polite" hidden></section><h2>Background jobs</h2><button id="reload-jobs" type="button" class="secondary">Refresh jobs</button><div id="jobs" aria-live="polite"></div><h2>Your recent scans</h2><button id="reload" class="secondary">Refresh history</button><div id="history" aria-live="polite"></div></div>
 </main><script src="/app.js"></script></body></html>

@@ -214,6 +214,21 @@ scan.addEventListener('submit',async e=>{
 });
 function showResult(data){
   $('result').hidden=false;
+  if(data.riskReport){
+    const report=data.riskReport;
+    const lines=['Combined assessment: '+report.level+' · '+report.status,'Policy: '+report.policyVersion,''];
+    for(const c of report.components){
+      lines.push(c.detector+' · '+c.status+(c.score===null?'':' · '+c.score+'/100 ('+c.scoreKind+')'));
+      if(c.level)lines.push('Signals: '+c.level);
+      if(c.method)lines.push('Method: '+c.method);
+      lines.push('Assessed: '+c.observedAt);
+      if(c.errorCode)lines.push('Unavailable: '+c.errorCode);
+      for(const item of c.evidence)lines.push('• '+item);
+      lines.push('');
+    }
+    lines.push(...report.guidance,'Scan ID: '+data.id);
+    $('result').textContent=lines.join('\n');return;
+  }
   $('result').textContent=(data.score===null?'Assessment unavailable':(data.type==='SMS'?'Spam model score: ':data.type==='URL_ML'?'Phishing model score: ':'Risk indicator: ')+data.score+'/100')+' · '+data.level+
     '\n\n'+(data.evidence.length?data.evidence.map(x=>'• '+x).join('\n'):'No configured warning signs found.')+
     '\nMethod: '+data.method+'\nVerify independently before sending money or credentials.\nScan ID: '+data.id;
