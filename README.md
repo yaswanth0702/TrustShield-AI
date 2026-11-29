@@ -28,3 +28,6 @@ See [Phase 10](docs/phase-10.md) for Redis, Kafka, encrypted background inputs, 
 
 ## Phase 11 risk aggregation
 See [Phase 11](docs/phase-11.md) for combined assessments, independent score semantics, detector provenance and partial results.
+
+## Phase 12 web workspace
+The frontend uses a static Next.js/React/TypeScript export with Tailwind CSS, existing Nginx/API routing and build-generated CSP hashes. See [Phase 12](docs/phase-12.md). Browser verification is pending.

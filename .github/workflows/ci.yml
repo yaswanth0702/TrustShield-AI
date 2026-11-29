@@ -43,7 +43,7 @@ jobs:
       - run: mvn -B -ntp -f backend/pom.xml verify
   smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - run: bash scripts/test-init-local.sh
@@ -60,6 +60,17 @@ jobs:
       - run: python3 scripts/phase9-test.py --no-models
       - run: python3 scripts/phase10-test.py --outage
       - run: python3 scripts/phase11-test.py --no-models
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
+        working-directory: frontend
+      - run: npm run typecheck
+        working-directory: frontend
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - run: npm test
+        working-directory: frontend
       - run: docker compose exec -T inference python /app/benchmark_dsa.py --size 10000
       - if: failure()
         run: docker compose logs --tail=100
