@@ -9,8 +9,8 @@ DECLARE
     absent UUID := gen_random_uuid();
     affected integer;
 BEGIN
-    IF (SELECT count(*) FROM public.flyway_schema_history WHERE success AND version IN ('1','2','3','4','5','6','7','8','9')) <> 9 THEN
-        RAISE EXCEPTION 'Expected nine successful migrations';
+    IF (SELECT count(*) FROM public.flyway_schema_history WHERE success AND version IN ('1','2','3','4','5','6','7','8','9','10')) <> 10 THEN
+        RAISE EXCEPTION 'Expected ten successful migrations';
     END IF;
     IF EXISTS (
         SELECT 1 FROM public.scans legacy

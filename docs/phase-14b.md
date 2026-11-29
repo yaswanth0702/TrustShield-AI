@@ -42,3 +42,6 @@ docker compose exec -T media python /app/test_authenticity.py
 python3 scripts/phase14-test.py --outage
 ```
 Run frontend typecheck and Playwright afterward. Unit fixtures test dimensions, three-frame extraction, learning, abstention, gating, artifact integrity, AUC and group leakage, not real detector accuracy. Full integration and unit execution are pending until actually run. Durable encrypted multimedia Kafka jobs, stronger neural architectures, frame/face localization, calibrated scores and independent real-world evaluations remain pending; Phase 14B is not closed.
+
+## Local infrastructure verification and remaining work
+Developer screenshot confirmed nine healthy services, eight authenticity unit tests passing, media integration and outage recovery, core regressions, TypeScript and one Playwright test (8.5 s). This is not model performance evidence. See [remaining Phase 14B work](phase-14b-jobs.md) for durable media jobs and dataset preparation. Real dataset training, independent evaluation and review remain blocked until licensed files are available locally. No real model is activated.

@@ -50,6 +50,11 @@ public class MediaController {
             catch(IOException ex){throw new ApiException(HttpStatus.BAD_REQUEST,"INVALID_MEDIA_UPLOAD");}
             if(data.length==0)throw new ApiException(HttpStatus.BAD_REQUEST,"EMPTY_MEDIA");
             if(data.length>MAX_BYTES)throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE,"MEDIA_SIZE_LIMIT");
+            return inspectBytes(data);
+        }finally{slots.release();}
+    }
+    // Shared parser client for immediate inspection and the durable worker.
+    public Report inspectBytes(byte[] data){
             try{
                 var report=client.post().uri("/inspect").contentType(MediaType.APPLICATION_OCTET_STREAM)
                     .body(data).retrieve().body(Report.class);
@@ -66,7 +71,6 @@ public class MediaController {
             }catch(RestClientException ex){
                 throw new ApiException(HttpStatus.BAD_GATEWAY,"INVALID_MEDIA_RESPONSE");
             }
-        }finally{slots.release();}
     }
     static boolean valid(Report r){
         return r!=null&&r.format()!=null&&Set.of("PDF","PNG","JPEG","WAV","MP3","MP4").contains(r.format())

@@ -18,7 +18,9 @@ public class AuthRateLimiter {
             "consume",new SlidingWindowLimiter(60_000_000_000L,clock),
             "graph-write",new SlidingWindowLimiter(60_000_000_000L,clock),
             "graph-read",new SlidingWindowLimiter(60_000_000_000L,clock),
-            "media-inspect",new SlidingWindowLimiter(60_000_000_000L,clock));
+            "media-inspect",new SlidingWindowLimiter(60_000_000_000L,clock),
+            "media-job-write",new SlidingWindowLimiter(60_000_000_000L,clock),
+            "media-job-read",new SlidingWindowLimiter(60_000_000_000L,clock));
     }
     public void check(String operation,String account,int perAccount,int global){
         var window=windows.get(operation);

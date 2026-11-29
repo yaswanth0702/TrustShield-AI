@@ -40,3 +40,6 @@ See [Phase 14](docs/phase-14.md). Isolated PDF/OCR/QR/audio/video inspection wit
 
 ## Phase 14B experimental authenticity baselines
 See [model training and activation](docs/phase-14b.md). Four trainable CPU baselines, group-separated holdout evaluation and optional read-only model registry. No validated real-world model has been activated; durable media jobs remain pending.
+
+### Phase 14B follow-up
+Durable encrypted multimedia job queue and local licensed-dataset preparation utilities: [documentation](docs/phase-14b-jobs.md). New runtime integration tests pending. Real trained authenticity models and independent evaluations remain pending.

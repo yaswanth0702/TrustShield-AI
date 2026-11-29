@@ -66,6 +66,17 @@ test('registration, scan, history, background job, profile, mobile and logout',a
  await expect(page.getByText('Authenticity not assessed',{exact:true})).toBeVisible();
  await expect(page.getByRole('heading',{name:'Experimental authenticity detectors'})).toBeVisible();
  await expect(page.getByRole('heading',{name:'Synthetic voice',exact:true})).toBeVisible();
+ await page.getByLabel('Choose a file').setInputFiles({name:'fixture.wav',mimeType:'audio/wav',buffer:wav});
+ await page.getByLabel(/I have permission to inspect this file/).check();
+ await page.getByLabel('Run as a background media job').check();
+ await page.getByRole('button',{name:'Inspect file'}).click();
+ await expect(page.getByText('Background media job accepted.')).toBeVisible();
+ await expect(page.getByRole('button',{name:'View media report'})).toBeVisible({timeout:90000});
+ await page.getByRole('button',{name:'View media report'}).click();
+ await expect(page.getByRole('heading',{name:'WAV inspection'})).toBeVisible();
+ page.once('dialog',d=>d.accept());
+ await page.getByRole('button',{name:'Delete media job'}).click();
+ await expect(page.getByText('No background media jobs.')).toBeVisible();
  await page.getByRole('navigation',{name:'Workspace'}).getByRole('button',{name:'Settings'}).click();
  await page.getByLabel('Full name').fill('Updated Browser Tester');
  await page.getByRole('button',{name:'Save changes'}).click();
