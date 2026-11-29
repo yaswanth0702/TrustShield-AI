@@ -7,7 +7,7 @@ import numpy as np
 from authenticity import VERSION,TASKS,digest,media_vector,score,validate
 from inspect_media import inspect,MAX_BYTES
 
-def load_examples(root,manifest,task):
+def load_examples(root,manifest,task,feature_loader=None):
     groups={}; hashes={}; rows={k:[] for k in ("train","validation","test")}
     if manifest.stat().st_size>16*1024*1024: raise ValueError("Manifest too large")
     raw=manifest.read_bytes()
@@ -26,10 +26,15 @@ def load_examples(root,manifest,task):
         import tempfile
         with tempfile.TemporaryDirectory() as folder:
             local=Path(folder)/"input"; local.write_bytes(path.read_bytes())
-            report=inspect(str(local),include_auth=False)
-            x=media_vector(local,task,report)
+            if feature_loader is None:
+                report=inspect(str(local),include_auth=False)
+                x=media_vector(local,task,report)
+            else:
+                x=feature_loader(local,task)
         if x.shape!=(TASKS[task],) or not np.isfinite(x).all(): raise ValueError("Invalid features")
         rows[split].append((x,label))
+        count=sum(map(len,rows.values()))
+        if count%50==0: print(f"Extracted {count} feature vectors",flush=True)
     for split,data in rows.items():
         if set(y for _,y in data)!={0,1}: raise ValueError("Both classes required in "+split)
     return rows,digest(raw)

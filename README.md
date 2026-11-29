@@ -43,3 +43,6 @@ See [model training and activation](docs/phase-14b.md). Four trainable CPU basel
 
 ### Phase 14B follow-up
 Durable encrypted multimedia job queue and local licensed-dataset preparation utilities: [documentation](docs/phase-14b-jobs.md). New runtime integration tests pending. Real trained authenticity models and independent evaluations remain pending.
+
+### Real benchmark training
+[Local training guide](docs/media-real-training.md): CIFAKE and ASVspoof archive adapters, validation-only threshold selection and offline candidate training. The background media queue passed developer local integration and browser tests. No actual benchmark metrics yet.

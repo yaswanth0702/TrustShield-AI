@@ -55,3 +55,6 @@ export PATH="$(brew --prefix node@22)/bin:$PATH"
 npm run typecheck && npm test
 ```
 Outage tests stop local dependencies. Run only on local preview. Author standalone Java 21 cipher checks passed (max-size binary roundtrip, nonce uniqueness, owner/type binding, tamper rejection and legacy text roundtrip), using Spring annotation stubs. Four Python dataset-preparation unit tests passed, plus an official-layout synthetic FLAC-to-WAV adapter check. Tested cipher and dataset-preparation source blob hashes match this commit. New full Maven build, migration, Docker integration and browser tests not executed by author. Synthetic adapter checks are not real model training. No real datasets or trained models obtained because archive downloads are inaccessible in the author environment. Phase 14B remains open until model data, training, independent validation and runtime tests are confirmed.
+
+## Local verification
+Developer screenshot confirms durable acceptance, idempotency, ownership, Kafka and worker recovery, queue bounds, expiry and cancellation, encrypted cleanup, retries and report deletion; core regressions, TypeScript and Playwright passed (12.6 seconds total). Actual model training remains outstanding. See [real benchmark workflow](media-real-training.md).
