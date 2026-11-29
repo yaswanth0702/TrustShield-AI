@@ -39,7 +39,7 @@ def main():
         require(request(base,"/api/jobs")[0]==401,"Anonymous access")
         with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
             responses=list(pool.map(lambda _:submit(base,token,key,payload),range(4)))
-        require(all(s==202 for s,_ in responses),"Concurrent submission failed")
+        require(all(s==202 for s,_ in responses),"Concurrent submission failed; HTTP statuses: "+str([s for s,_ in responses]))
         ids={j["id"] for _,j in responses}
         require(len(ids)==1,"Duplicate job")
         id=str(UUID(ids.pop()))

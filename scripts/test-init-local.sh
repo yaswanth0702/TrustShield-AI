@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root="$(cd "$(dirname "$0")/.." && pwd)"
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+mkdir -p "$tmp/scripts"
+cp "$root/scripts/init-local.sh" "$tmp/scripts/"
+# Exercise an existing Phase 9 configuration without touching the real .env.
+printf 'POSTGRES_PASSWORD=fixture-password\nAPP_PORT=8080\nSCAN_HMAC_SECRET=%064d\nAUTH_JWT_SECRET=%064d\n' 1 2 > "$tmp/.env"
+cp "$tmp/.env" "$tmp/before"
+bash -n "$tmp/scripts/init-local.sh"
+bash "$tmp/scripts/init-local.sh" >/dev/null
+grep -Eq '^ASYNC_INPUT_KEY=[0-9a-fA-F]{64}$' "$tmp/.env"
+grep -v '^ASYNC_INPUT_KEY=' "$tmp/.env" | sed '/^$/d' > "$tmp/after"
+cmp "$tmp/before" "$tmp/after"
+cp "$tmp/.env" "$tmp/first"
+bash "$tmp/scripts/init-local.sh" >/dev/null
+cmp "$tmp/first" "$tmp/.env"
+test "$(grep -c '^ASYNC_INPUT_KEY=' "$tmp/.env")" = 1
+printf 'ASYNC_INPUT_KEY=invalid\n' > "$tmp/.env"
+# Preserve valid existing credentials while testing rejection of a malformed key.
+cat "$tmp/before" >> "$tmp/.env"
+cp "$tmp/.env" "$tmp/invalid"
+if bash "$tmp/scripts/init-local.sh" >/dev/null 2>&1; then
+  echo "Invalid encryption key accepted" >&2; exit 1
+fi
+cmp "$tmp/invalid" "$tmp/.env"
+echo "PASS: Phase 9 upgrade, key generation, repeat initialization and malformed key rejection"
