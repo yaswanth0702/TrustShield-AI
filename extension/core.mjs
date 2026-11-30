@@ -10,7 +10,7 @@ export function validate(kind,value,consent){
 }
 export class Client{
  #access=null;#transport;
- constructor(transport=fetch){this.#transport=transport;}
+ constructor(transport=globalThis.fetch.bind(globalThis)){this.#transport=transport;}
  active(){return !!this.#access;}
  clear(){this.#access=null;}
  async #request(path,body,key){

@@ -50,7 +50,7 @@ services:
       timeout: 3s
       retries: 20
   kafka:
-    image: apache/kafka:3.9.1
+    image: apache/kafka:3.9.2
     networks: [events]
     environment:
       CLUSTER_ID: '4L6g3nShT-eMCtK--X86sw'

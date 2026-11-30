@@ -27,6 +27,8 @@ test('unpacked extension signs in, requires consent, scans and signs out', async
     await popup.getByLabel('Email').fill(email);
     await popup.getByLabel('Password').fill(password);
     await popup.getByRole('button', { name: 'Sign in' }).click();
+    await expect(popup.locator('#login')).toBeEnabled();
+    expect(await popup.getByRole('status').innerText(), 'Extension login response').toBe('');
     await expect(popup.locator('#user')).toHaveText(email);
 
     await popup.getByLabel('Scan type').selectOption('TEXT');

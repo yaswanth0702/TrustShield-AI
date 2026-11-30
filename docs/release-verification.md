@@ -19,11 +19,11 @@ The runner tests the extension, checks popup syntax, verifies local security set
 
 | Area | Evidence | Remaining work |
 | --- | --- | --- |
-| Compose | Operator screenshot shows five application images built and all nine services healthy. | Run the release checks against the updated build. |
+| Compose | Operator screenshot shows five application images built and all nine services healthy. | Clean GitHub-hosted Compose startup and the complete release runner passed at b23d406. |
 | Extension | Five Node tests passed against main at `84b4e54d`. Popup syntax passed. | Run the Chromium popup integration test and manually verify toolbar capture in Chrome and Edge. |
-| Security and recovery | The local release preflight checks container settings, secrets, anonymous requests and account isolation. | Collect the runtime result, dependency and image scan results, and evidence from a separate restore drill. |
-| Performance | The runner exercises 100,000 synthetic metadata rows and ten jobs. | Record results on the target host. Application-schema load and 10M rows remain separate measurements. |
-| Orchestration | Compose setup, the inference-only Kubernetes manifest and Terraform configuration are in the repository. | Verify the disposable Kubernetes rollout, Terraform validation and authenticated Azure plan. |
+| Security and recovery | The local release preflight checks container settings, secrets, anonymous requests and account isolation. | Preflight and isolated restore passed at b23d406. The first inventory found high and critical matches. Recheck the private reports after dependency updates. |
+| Performance | The runner exercises 100,000 synthetic metadata rows and ten jobs. | At b23d406 the ten-job p95 was 523 ms for acceptance and 3.12 s for observed completion. The 10M synthetic metadata run also passed. Application-schema capacity remains unmeasured. |
+| Orchestration | Compose setup, the inference-only Kubernetes manifest and Terraform configuration are in the repository. | Inference rollout, service health and Terraform validation passed at b23d406. An authenticated Azure plan remains pending. |
 | Cloud staging | No deployment has been verified. | Review credits, costs and private management access before approving Azure changes. |
 | Mobile and media | Mobile bundles passed according to the operator. Media inspection works within the scope of the Phase 14 closeout. | Native simulator acceptance and learned image, video and voice detection were deferred. |
 
