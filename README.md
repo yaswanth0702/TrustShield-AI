@@ -3,7 +3,7 @@
 Privacy-conscious digital fraud risk screening. Private, local-first development; no paid resources without approval.
 
 ## Development status
-Phases 1–13 core local workflows have passed operator-reported checks. Phase 14 is closed for the scoped multimedia inspection and durable media job milestone; learned multimedia authenticity research is deferred. No public deployment. See the [Phase 14 closeout](docs/phase-14-closeout.md) for evidence and limitations. Phase 15 mobile is next.
+Phases 1–13 core local workflows have passed operator-reported checks. Phase 14 is closed for the scoped multimedia inspection and durable media job milestone; learned multimedia authenticity research is deferred. No public deployment. See the [Phase 14 closeout](docs/phase-14-closeout.md) for evidence and limitations. Phase 15 mobile bundles passed as reported; native tests deferred. Phases 16–20 release preparation added; not deployed.
 
 ## Design documentation
 - [Architecture overview](docs/architecture.md)
@@ -45,7 +45,13 @@ Neo4j derived graph, Kafka refresh events, owner-scoped identifier fingerprints,
 - [Improved image and video transfer models](docs/phase-14-release-scope.md): code and GPU notebooks retained; actual training, independent evaluation and enabled inference deferred. Native Terminal training is preferred when resumed.
 
 ## Next milestone
-Phase 15 mobile application. See [architecture decisions and phase gates](docs/decisions-and-roadmap.md).
+Private web-first staging preparation. See [architecture decisions and phase gates](docs/decisions-and-roadmap.md).
 
 ## Phase 15 mobile preview
 [Mobile setup and acceptance](docs/phase-15.md). React Native/Expo client added for local simulators. Native build, client tests and manual acceptance pending; public access is not enabled.
+
+## Phase 16 browser extension
+[Local extension guide](docs/phase-16.md). Browser runtime acceptance pending.
+
+## Phases 17–20
+[Security, scale, orchestration and Azure staging preparation](docs/phases-17-20.md). Runtime and cloud approval gates remain open.

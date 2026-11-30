@@ -1,0 +1,55 @@
+# Local kind/minikube exercise only; build/load trustshield-inference:local first.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: trustshield-lab
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: inference
+  namespace: trustshield-lab
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: inference}
+  template:
+    metadata:
+      labels: {app: inference}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: inference
+          image: trustshield-inference:local
+          imagePullPolicy: Never
+          ports: [{containerPort: 8000}]
+          env:
+            - {name: PYTHONDONTWRITEBYTECODE, value: "1"}
+            - {name: SMS_MODEL_PATH, value: "/models/sms.json"}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+            seccompProfile: {type: RuntimeDefault}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: "1", memory: 512Mi}
+          readinessProbe:
+            httpGet: {path: /health, port: 8000}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /health, port: 8000}
+            initialDelaySeconds: 10
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: tmp
+          emptyDir: {sizeLimit: 64Mi}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: inference, namespace: trustshield-lab}
+spec:
+  selector: {app: inference}
+  ports: [{port: 8000, targetPort: 8000}]
+  type: ClusterIP

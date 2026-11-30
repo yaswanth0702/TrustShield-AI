@@ -1,0 +1,17 @@
+# Private web-first release preparation
+Native mobile runtime and learned multimedia authenticity deferred. No cloud resources provisioned.
+
+## 17 Security
+Nginx denies framing and disables camera/microphone/geolocation permissions. Run python3 scripts/release-security.py with local Compose up. It checks configured loopback ports, container restrictions, secret format/separation, deferred flags, anonymous endpoints and cross-owner access. Creates disposable accounts and deletes its test scan; accounts remain. Backup: bash scripts/backup-postgres.sh /absolute/private/backup.dump ; contains private records and requires encryption and restricted storage. Archive listing check is not restore verification. Restore to disposable separate DB with matching Postgres version; never over live data. Full dependency/image scan, restore drill, audit/retention review, TLS and independent security review remain pending.
+
+## 18 Performance
+Run python3 scripts/benchmark-scale.py --rows 100000 (temporary synthetic metadata/index, not actual schema). Larger runs require --allow-large and disk review; 10M is opt-in, not measured. Run python3 scripts/benchmark_async.py --count 10 (existing local quota). Previous 10-job observation p95 acceptance 45.044 ms, completion 2664.022 ms including polling; not production capacity. 10k concurrent, 500/s and 10M actual-schema load unverified. Capture resource usage and test workload before increasing concurrency.
+
+## 19 Orchestration and CI
+Compose remains full-stack runtime. Optional local Kubernetes exercise covers inference only: docker build -t trustshield-inference:local -f ai-services/Dockerfile . ; kind load docker-image trustshield-inference:local (existing local kind cluster); kubectl apply -f deploy/k8s/inference.yaml ; kubectl -n trustshield-lab rollout status deploy/inference ; kubectl -n trustshield-lab port-forward svc/inference 8001:8000 ; curl http://127.0.0.1:8001/health ; kubectl delete namespace trustshield-lab after testing. No model artifacts bundled intentionally. Release workflow validates source/Terraform and runs disposable local checks; CI status unverified. Dependency lockfile, SBOM, full-stack K8s and image scan gate pending.
+
+## 20 Cloud staging
+Azure Terraform isolated VM scaffold is not a deployment. No public IP or inbound access; default outbound disabled. Before apply, design authorized private management and controlled outbound/artifact delivery, install Docker and transfer reviewed source/artifacts. These prerequisites are not provisioned. Confirm credits, quota, SKU, disk/network/access costs and explicit approval. Budget alerts not spending caps. Run terraform -chdir=deploy/azure init -backend=false and validate locally; plan requires Azure login and actual variables, including approved_credit_use=true only after approval. Never commit credentials/state. On authorized private host with Docker/source, bash scripts/staging-local.sh --approved-private-staging initializes secrets, starts Compose, runs preflight/smoke. Loopback only, no public URL. Do not copy local user DB or raw datasets. Deallocate/destroy only approved staging resources after testing; disks can still cost while stopped. TLS, verified email, dependency remediation, restore test and public release approval required before external testers. No actual cloud changes made.
+
+## Status
+Source and test definitions added; execution, cost approval and cloud deployment remain pending. Do not mark phases 17–20 fully verified until exit gates pass.
