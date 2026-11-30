@@ -13,7 +13,8 @@ def read_candidate(folder,allow_fixture=False):
     m=json.loads(path.read_text())
     task=m.get("task")
     v2=task=='synthetic_voice' and m.get('architecture')=='lfcc-logmel-residual-v2' and m.get('preprocessVersion')=='media-neural-voice-v2'
-    if task not in ARCH or m.get('schema')!=1 or not (v2 or (m.get('architecture')==ARCH[task] and m.get('preprocessVersion')=='media-neural-v1')):
+    transfer=m.get('preprocessVersion')=='media-transfer-v1' and (task,m.get('architecture')) in (('image_generated','efficientnet-b0-highpass-v3'),('video_manipulation','resnet18-face-lstm-v2'))
+    if task not in ARCH or m.get('schema')!=1 or not (transfer or v2 or (m.get('architecture')==ARCH[task] and m.get('preprocessVersion')=='media-neural-v1')):
         raise ValueError("Unknown model format")
     if m.get("fixture") is not False and not allow_fixture:raise ValueError("Fixture model is not a real candidate")
     if m.get("researchOnly") is not True or m.get("activated") is not False:raise ValueError("Unexpected candidate status")
@@ -35,7 +36,10 @@ def main():
     if not a.file.is_file() or not 0<a.file.stat().st_size<=MAX_BYTES:raise ValueError("File outside size limit")
     m,model=read_candidate(a.candidate)
     with torch.no_grad():
-        if m["architecture"]=="lfcc-logmel-residual-v2":
+        if m["preprocessVersion"]=="media-transfer-v1":
+            from transfer_features import tensor
+            score=float(torch.sigmoid(model(torch.from_numpy(tensor(a.file,m["architecture"])).unsqueeze(0))).item())
+        elif m["architecture"]=="lfcc-logmel-residual-v2":
             from voice_v2 import features as voice_features
             from data import pcm
             from calibration import apply

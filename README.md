@@ -61,3 +61,6 @@ Durable encrypted multimedia job queue and local licensed-dataset preparation ut
 
 ### Phase 14 external benchmark run
 [Acquisition and evaluation guide](docs/phase-14-dataset-run.md). Local-only bounded acquisition and gated export runner; no automatic model activation.
+
+### Revised Phase 14: image and video transfer models
+[Research release scope and GPU notebook workflow](docs/phase-14-release-scope.md). Voice and standalone face deferred; real image/video training and independent evaluation remain pending. No activation gates weakened.

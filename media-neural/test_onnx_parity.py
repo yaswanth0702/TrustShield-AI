@@ -21,7 +21,9 @@ class Tests(unittest.TestCase):
         for task,arch,name,shape in (("image_generated",None,"image",(1,3,32,32)),
                  ("synthetic_voice","lfcc-logmel-residual-v2","audio",(1,2,64,512)),
                  ("face_manipulation",None,"visual",(1,3,128,128)),
-                 ("video_manipulation",None,"visual",(1,6,3,64,64))):
+                 ("video_manipulation",None,"visual",(1,6,3,64,64)),
+                 ("image_generated","efficientnet-b0-highpass-v3","image",(1,3,224,224)),
+                 ("video_manipulation","resnet18-face-lstm-v2","visual",(1,6,3,112,112))):
             with self.subTest(task=task),tempfile.TemporaryDirectory() as d:
                 model=build(task,arch).eval()
                 x=torch.randn(shape);path=Path(d)/"fixture.onnx"

@@ -6,6 +6,8 @@ import json
 import subprocess
 from pathlib import Path
 import wave
+import sys,random
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'media-services'))
 import numpy as np
 from PIL import Image, ImageOps
 import torch
@@ -125,6 +127,10 @@ class MediaDataset(Dataset):
     def __len__(self):return len(self.rows)
     def __getitem__(self,index):
         path,label=self.rows[index]
+        if self.architecture in ('efficientnet-b0-highpass-v3','resnet18-face-lstm-v2'):
+            from transfer_features import tensor
+            x=torch.from_numpy(tensor(path,self.architecture,random if self.augment else None))
+            return x,torch.tensor(label,dtype=torch.float32)
         if self.architecture=='lfcc-logmel-residual-v2':
             from voice_v2 import features as voice_features
             x=torch.from_numpy(voice_features(pcm(path),self.augment))

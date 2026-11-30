@@ -15,7 +15,8 @@ from data import manifest,MediaDataset,sha
 GRID=((.25,.75),(.35,.65),(.4,.6),(.45,.55),(.30,.55),(.45,.70),(.20,.50),(.50,.80))
 def device_for(requested):
     if requested=="auto":
-        return torch.device("mps" if torch.backends.mps.is_available() else "cpu")
+        return torch.device("cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu")
+    if requested=="cuda" and not torch.cuda.is_available():raise ValueError("CUDA unavailable")
     if requested=="mps" and not torch.backends.mps.is_available():raise ValueError("MPS unavailable; use --device cpu")
     return torch.device(requested)
 
@@ -74,14 +75,21 @@ def train(a):
     random.seed(a.seed);np.random.seed(a.seed);torch.manual_seed(a.seed)
     torch.set_num_threads(min(4,torch.get_num_threads()))
     device=device_for(a.device)
-    rows,provenance=manifest(a.root,a.manifest,a.task,a.fixture)
+    transfer=getattr(a,"transfer",False)
+    if transfer and a.task not in ("image_generated","video_manipulation"):raise ValueError("Transfer task unsupported")
+    if transfer:
+        from transfer_manifest import training_manifest
+        rows,provenance=training_manifest(a.root,a.manifest,a.task,a.fixture)
+    else:rows,provenance=manifest(a.root,a.manifest,a.task,a.fixture)
     print("Training",a.task,"on",device,{k:len(v) for k,v in rows.items()},flush=True)
     architecture='lfcc-logmel-residual-v2' if a.task=='synthetic_voice' and getattr(a,'voice_v2',False) else ARCH[a.task]
+    if transfer:architecture={'image_generated':'efficientnet-b0-highpass-v3','video_manipulation':'resnet18-face-lstm-v2'}[a.task]
     improved=architecture=='lfcc-logmel-residual-v2'
-    model=build(a.task,architecture).to(device)
+    model=build(a.task,architecture,pretrained=transfer and not a.fixture).to(device)
     opt=torch.optim.AdamW(model.parameters(),lr=.0003,weight_decay=.0001)
     labels=[y for _,y in rows["train"]]
     loss_fn=nn.BCEWithLogitsLoss(pos_weight=torch.tensor((len(labels)-sum(labels))/sum(labels),device=device))
+    if transfer:opt=torch.optim.AdamW(model.parameters(),lr=.0001,weight_decay=.0001)
     training=loader(rows['train'],a.task,a.batch,True,a.seed,architecture)
     validation=loader(rows['validation'],a.task,a.batch,architecture=architecture)
     best=None;best_auc=-1.;best_epoch=0;history=[]
@@ -122,9 +130,9 @@ def train(a):
     test=metrics(p,y,low,high)
     a.output.mkdir(parents=True,exist_ok=False)
     weights=a.output/"weights.safetensors";save_file(best,str(weights))
-    report={"schema":1,"task":a.task,"architecture":architecture,"preprocessVersion":"media-neural-voice-v2" if improved else "media-neural-v1","calibration":calibration,
+    report={"schema":1,"task":a.task,"architecture":architecture,"preprocessVersion":"media-transfer-v1" if transfer else "media-neural-voice-v2" if improved else "media-neural-v1","calibration":calibration,
             "dataset":a.dataset,"license":a.license,"fixture":a.fixture,"researchOnly":True,
-            "device":str(device),"torchVersion":str(torch.__version__),"pythonVersion":sys.version,
+            "device":str(device),"pretrained":transfer and not a.fixture,"torchVersion":str(torch.__version__),"pythonVersion":sys.version,
             "torchvisionVersion":__import__("torchvision").__version__,
             "seed":a.seed,"bestEpoch":best_epoch,"thresholds":[low,high],"splitCounts":{k:len(v) for k,v in rows.items()},
             "validation":val,"test":test,"history":history,"provenance":provenance,
@@ -142,8 +150,9 @@ def main():
     p.add_argument("--license-reviewed",action="store_true",required=True)
     p.add_argument("--epochs",type=int,default=15);p.add_argument("--batch",type=int,default=16)
     p.add_argument("--patience",type=int,default=4);p.add_argument("--seed",type=int,default=42)
-    p.add_argument("--device",choices=("auto","cpu","mps"),default="auto")
+    p.add_argument("--device",choices=("auto","cpu","mps","cuda"),default="auto")
     p.add_argument("--fixture",action="store_true")
     p.add_argument("--voice-v2",action="store_true")
+    p.add_argument("--transfer",action="store_true")
     train(p.parse_args())
 if __name__=="__main__":main()

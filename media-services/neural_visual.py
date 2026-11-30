@@ -3,11 +3,13 @@ import json
 import math
 import os
 import re
+import subprocess
 from functools import lru_cache
 from pathlib import Path
 from PIL import Image
 from neural_image import gate,sha
 from visual_features import image,video
+from transfer_features import VIDEO_ARCH,PREPROCESS,SHAPES,video_tensor
 
 SPEC={
     "face_manipulation":("face","efficientnet-b0",[1,3,128,128]),
@@ -16,7 +18,9 @@ SPEC={
 
 def validate(meta,task):
     _,architecture,_=SPEC[task]
-    if (meta.get("schema"),meta.get("task"),meta.get("architecture"),meta.get("preprocessVersion"))!=(1,task,architecture,"media-neural-v1"):
+    allowed={(architecture,"media-neural-v1")}
+    if task=="video_manipulation":allowed.add((VIDEO_ARCH,PREPROCESS))
+    if (meta.get("schema"),meta.get("task"))!=(1,task) or (meta.get("architecture"),meta.get("preprocessVersion")) not in allowed:
         raise ValueError("Model schema")
     if meta.get("fixture") is not False or meta.get("researchOnly") is not True:
         raise ValueError("Research review required")
@@ -41,7 +45,7 @@ def load(root,version,task):
     opts=ort.SessionOptions();opts.intra_op_num_threads=1;opts.inter_op_num_threads=1
     session=ort.InferenceSession(graph,sess_options=opts,providers=["CPUExecutionProvider"])
     inputs=session.get_inputs()
-    if len(inputs)!=1 or inputs[0].name!="visual" or inputs[0].shape!=SPEC[task][2] or inputs[0].type!="tensor(float)":
+    if len(inputs)!=1 or inputs[0].name!="visual" or inputs[0].shape!=SHAPES.get(meta["architecture"],SPEC[task][2]) or inputs[0].type!="tensor(float)":
         raise ValueError("Input schema")
     return meta,session
 
@@ -67,8 +71,8 @@ def assess(path,report,task):
     result={"task":task,"modelVersion":version,"status":"INCONCLUSIVE","score":None}
     if task=="face_manipulation" and report.get("format") not in ("PNG","JPEG"):return result
     if task=="video_manipulation" and (report.get("format")!="MP4" or not 1<=report.get("durationSeconds",0)<=10):return result
-    try:x=input_tensor(path,task)
-    except ValueError:return result
+    try:x=video_tensor(path)[None] if meta["architecture"]==VIDEO_ARCH else input_tensor(path,task)
+    except (ValueError,subprocess.SubprocessError):return result
     z=float(session.run(["logit"],{"visual":x})[0].item())
     if not math.isfinite(z):raise ValueError("Nonfinite score")
     s=1/(1+math.exp(-max(-40,min(40,z))))

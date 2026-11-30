@@ -48,7 +48,13 @@ class ImageClassifier(nn.Module):
     def forward(self,x):
         return self.model(x).squeeze(-1)
 
-def build(task,architecture=None):
+def build(task,architecture=None,pretrained=False):
+    if task=='image_generated' and architecture=='efficientnet-b0-highpass-v3':
+        from transfer_models import ImageTransfer
+        return ImageTransfer(pretrained)
+    if task=='video_manipulation' and architecture=='resnet18-face-lstm-v2':
+        from transfer_models import FaceVideoTransfer
+        return FaceVideoTransfer(pretrained)
     if task=="synthetic_voice" and architecture=="lfcc-logmel-residual-v2":
         from voice_v2 import VoiceResidual
         return VoiceResidual()
