@@ -13,3 +13,5 @@ data/synthetic/
 .venv/
 
 data/media-auth/
+
+.venv-media/

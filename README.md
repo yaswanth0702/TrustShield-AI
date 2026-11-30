@@ -46,3 +46,6 @@ Durable encrypted multimedia job queue and local licensed-dataset preparation ut
 
 ### Real benchmark training
 [Local training guide](docs/media-real-training.md): CIFAKE and ASVspoof archive adapters, validation-only threshold selection and offline candidate training. The background media queue passed developer local integration and browser tests. No actual benchmark metrics yet.
+
+### Neural multimedia training (research)
+[Neural training guide](docs/media-neural-training.md). Native PyTorch training on CPU or Apple MPS, four architectures and separate candidate artifacts. Real results and runtime activation pending; the existing media service is unchanged.
