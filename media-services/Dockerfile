@@ -1,5 +1,5 @@
-FROM python:3.12-slim-bookworm
-RUN apt-get update && apt-get install -y --no-install-recommends poppler-utils tesseract-ocr tesseract-ocr-eng ffmpeg libglib2.0-0 \
+FROM python:3.12-slim-trixie
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends poppler-utils tesseract-ocr tesseract-ocr-eng ffmpeg libglib2.0-0t64 \
     && rm -rf /var/lib/apt/lists/* && useradd -u 10001 -M app
 WORKDIR /app
 COPY requirements.txt .
