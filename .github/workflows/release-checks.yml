@@ -3,6 +3,9 @@ on:
   workflow_dispatch:
   pull_request:
     paths: ['extension/**','deploy/**','ai-services/**','media-services/**','backend/**','frontend/**','scripts/staging-images.py','scripts/ci-schema-scale.sh','scripts/verify-release.sh','scripts/ci-restore-drill.py','scripts/release-security.py','scripts/benchmark-scale.py','scripts/benchmark_async.py','scripts/smoke.py','docker-compose.yml','scripts/staging-local.sh','scripts/backup-postgres.sh','.github/workflows/release-checks.yml']
+concurrency:
+  group: release-checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:

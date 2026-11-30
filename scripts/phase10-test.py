@@ -99,11 +99,23 @@ def main():
                 require(submit(base,token,str(uuid4()),payload)[0]==503,"Quota should fail closed")
                 require(request(base,"/api/scans",payload,token)[0]==201,"Sync scan failed during cache outage")
             finally:compose("up","-d","--wait","--wait-timeout","90","redis")
-            print("PASS: cache fallback, fail-closed quota and sync isolation",flush=True)
+            # Redis can pass its own health check before the backend client reconnects.
+            recovery_key = str(uuid4())
+            deadline = time.monotonic() + 30
+            while True:
+                status, recovered = submit(base, token, recovery_key, payload)
+                if status == 202:
+                    break
+                require(status == 503 and time.monotonic() < deadline,
+                        f"Async quota did not recover after Redis restart: HTTP {status}")
+                time.sleep(1)
+            require(poll(base, token, recovered["id"])["state"] == "COMPLETED",
+                    "Job submitted after Redis recovery did not complete")
+            print("PASS: cache fallback, fail-closed quota, sync isolation and Redis recovery",flush=True)
             compose("stop","worker")
             try:
                 status,queued=submit(base,token,str(uuid4()),payload)
-                require(status==202,"Stopped worker blocked submission")
+                require(status==202,f"Stopped worker blocked submission: HTTP {status}")
             finally:compose("up","-d","--wait","--wait-timeout","180","worker")
             require(poll(base,token,queued["id"],150)["state"]=="COMPLETED","Worker recovery failed")
             print("PASS: worker restart and queued work recovery",flush=True)
