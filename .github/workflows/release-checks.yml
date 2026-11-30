@@ -20,6 +20,20 @@ jobs:
       - uses: hashicorp/setup-terraform@v3
       - run: terraform -chdir=deploy/azure init -backend=false
       - run: terraform -chdir=deploy/azure validate
+      - name: Resolve dependency locks for the reviewed checkout
+        run: |
+          for app in frontend mobile; do
+            (cd "$app" && npm install --package-lock-only --ignore-scripts --no-audit --no-fund)
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dependency-locks
+          include-hidden-files: true
+          path: |
+            deploy/azure/.terraform.lock.hcl
+            frontend/package-lock.json
+            mobile/package-lock.json
+          retention-days: 2
       - name: Test staging plan without Azure credentials
         run: |
           ssh-keygen -q -t rsa -b 2048 -N '' -f "$RUNNER_TEMP/test-key"

@@ -47,9 +47,23 @@ resource "azurerm_network_security_group" "staging" {
   name = "trustshield-isolated"
   location = azurerm_resource_group.staging.location
   resource_group_name = azurerm_resource_group.staging.name
+  dynamic "security_rule" {
+    for_each = var.management_peer == null ? [] : [var.management_peer]
+    content {
+      name                       = "ssh-from-management-host"
+      priority                   = 100
+      direction                  = "Inbound"
+      access                     = "Allow"
+      protocol                   = "Tcp"
+      source_port_range          = "*"
+      destination_port_range     = "22"
+      source_address_prefix      = "${security_rule.value.operator_ipv4}/32"
+      destination_address_prefix = "10.76.1.0/24"
+    }
+  }
   security_rule {
     name = "deny-inbound"
-    priority = 100
+    priority = 110
     direction = "Inbound"
     access = "Deny"
     protocol = "*"
@@ -90,11 +104,15 @@ resource "azurerm_linux_virtual_machine" "staging" {
     storage_account_type = "StandardSSD_LRS"
     disk_size_gb = 64
   }
-  source_image_reference {
-    publisher = "Canonical"
-    offer = "ubuntu-24_04-lts"
-    sku = "server"
-    version = "latest"
+  source_image_id = var.host_image_id
+  dynamic "source_image_reference" {
+    for_each = var.host_image_id == null ? [1] : []
+    content {
+      publisher = "Canonical"
+      offer = "ubuntu-24_04-lts"
+      sku = "server"
+      version = "latest"
+    }
   }
   boot_diagnostics {}
 }

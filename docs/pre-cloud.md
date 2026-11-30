@@ -12,7 +12,7 @@ On a clean checkout of the reviewed commit, start Compose and run the release ch
 python3 scripts/staging-images.py pack /absolute/new/bundle
 ```
 
-Record the printed manifest SHA-256 and the commit in a trusted release record. Transfer that bundle and a clean checkout of the same commit through an approved private management channel. The host needs Docker Engine with Compose, Python 3, OpenSSL, Bash and Git. The isolated Terraform VM currently needs an operator-supplied private management route and appropriately scoped access before delivery. Review the scanner results and subscription costs before a real staging run.
+Record the printed manifest SHA-256 and the commit in a trusted release record. Transfer that bundle and a clean checkout of the same commit through an approved private management channel. The host needs Docker Engine with Compose, Python 3, OpenSSL, Bash and Git. The default Terraform plan closes inbound access. For offline staging, select a reviewed prebuilt host image with `host_image_id` and configure `management_peer` with an existing same-subscription VNet, its resource group and one private management host IPv4 address. The optional plan adds reciprocal peering and allows TCP 22 from that host. The two address spaces must be disjoint and the operator must have peering rights in both networks. Review the route tables and peering charges before applying. Transfer the bundle via SSH on this private path. Review the scanner results and subscription costs before a real staging run.
 
 On an approved host, initialize a fresh data directory and run the existing staging entry point with the bundle and the separately recorded digest.
 
