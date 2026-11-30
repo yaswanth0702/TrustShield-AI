@@ -26,13 +26,14 @@ def load(root,version):
     raw=p.read_bytes();meta=json.loads(raw)
     if sha(raw)!=version or meta.get("schema")!=1 or meta.get("task")!="image_generated" or meta.get("architecture")!="resnet18-small-stem" or meta.get("preprocessVersion")!="media-neural-v1" or meta.get("researchOnly") is not True or meta.get("fixture") is not False:raise ValueError("Model schema")
     if not all(gate(meta[k]) for k in ("validation","test","independent")) or not 0<=meta["maxLogitError"]<=.001:raise ValueError("Research gate")
+    if not all(isinstance(meta.get(k),str) and meta[k].strip() for k in ("externalDataset","externalLicense")):raise ValueError("Missing provenance")
     low,high=meta["thresholds"]
     if not 0<low<high<1:raise ValueError("Thresholds")
     data=g.read_bytes()
     if sha(data)!=meta["graphSha256"]:raise ValueError("Graph hash")
     opts=ort.SessionOptions();opts.intra_op_num_threads=1;opts.inter_op_num_threads=1
     session=ort.InferenceSession(data,sess_options=opts,providers=["CPUExecutionProvider"])
-    if len(session.get_inputs())!=1 or session.get_inputs()[0].name!="image" or session.get_inputs()[0].shape!=[1,3,32,32]:raise ValueError("Input schema")
+    if len(session.get_inputs())!=1 or session.get_inputs()[0].name!="image" or session.get_inputs()[0].shape!=[1,3,32,32] or session.get_inputs()[0].type!="tensor(float)":raise ValueError("Input schema")
     return meta,session
 
 def assess(path):

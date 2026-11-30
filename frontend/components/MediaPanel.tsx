@@ -71,9 +71,9 @@ export function MediaPanel({session}:{session:Session}){
  {report.authenticityAssessments?.length?<div className="detector-grid">{report.authenticityAssessments.map(a=><article className="detector" key={a.task}>
  <h3>{{image_generated:'Generated image',face_manipulation:'Image manipulation',synthetic_voice:'Synthetic voice',video_manipulation:'Video manipulation'}[a.task as 'image_generated'|'face_manipulation'|'synthetic_voice'|'video_manipulation']??a.task}</h3>
  <p className="small muted">{{MODEL_NOT_ACTIVE:'No reviewed model activated',UNAVAILABLE:'Detector unavailable',INCONCLUSIVE:'Inconclusive',MANIPULATION_SIGNALS:'Experimental manipulation signals',LIMITED_SIGNALS:'Limited experimental signals'}[a.status as 'MODEL_NOT_ACTIVE'|'UNAVAILABLE'|'INCONCLUSIVE'|'MANIPULATION_SIGNALS'|'LIMITED_SIGNALS']??a.status}</p>
- {a.score!==null&&<p>Uncalibrated model score: {a.score.toFixed(3)}</p>}
+ {a.score!==null&&<p>Research model score (not a probability of fraud): {a.score.toFixed(3)}</p>}
  {a.modelVersion&&<p className="small muted wrap">Version: {a.modelVersion}</p>}
- <p className="small muted">Research model only; limited sampling and dataset coverage. Low scores do not establish authenticity.</p></article>)}</div>:<p className="small muted">No applicable authenticity detector for this file type.</p>}
+ <p className="small muted">Research model only; limited sampling and dataset coverage. Low scores do not establish authenticity. An inconclusive result may mean the file is outside the evaluated input domain.</p></article>)}</div>:<p className="small muted">No applicable authenticity detector for this file type.</p>}
  <h3>Observed warning signs</h3>{report.evidence.length?<ul className="evidence">{report.evidence.map((s,i)=><li key={i}>{s}</li>)}</ul>:<p>No configured text or QR warning signs were found in the sample. This does not mean the file is safe.</p>}
  <h3>Inspection limits</h3><ul className="evidence">{report.limitations.map((s,i)=><li key={i}>{s}</li>)}</ul><p className="small muted">Method: {report.method} · {selected?'Stored background report':'Unsaved local report'}</p></section>}</>;
 }

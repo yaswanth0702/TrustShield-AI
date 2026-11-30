@@ -52,3 +52,6 @@ Durable encrypted multimedia job queue and local licensed-dataset preparation ut
 
 ### Voice model improvement and opt-in neural image inference
 [Phase 14B v3 guide](docs/media-neural-v3.md): dual-feature residual attention CNN, validation calibration, and independently gated ONNX image export/runtime. Actual v3 training, independent image dataset and enabled runtime verification pending.
+
+### Phase 14B remaining verification
+[Final research integration and acceptance checklist](docs/phase-14b-final.md). Image and voice neural candidates passed local historical benchmark gates. Optional voice ONNX export/inference, operator registry activation/rollback and parity tests implemented. Independent datasets, real export, enabled runtime tests and face/video training still outstanding. No neural model activated by this commit.

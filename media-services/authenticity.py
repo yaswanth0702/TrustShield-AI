@@ -129,6 +129,12 @@ def assess(path, report):
                 if neural is not None:
                     output.append(neural)
                     continue
+            if task=='synthetic_voice':
+                from neural_voice import assess as voice_assess
+                neural=voice_assess(path,report)
+                if neural is not None:
+                    output.append(neural)
+                    continue
             active=load(task)
             if active:
                 model,version=active

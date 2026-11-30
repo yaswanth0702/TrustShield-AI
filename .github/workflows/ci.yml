@@ -64,6 +64,8 @@ jobs:
       - run: docker compose exec -T media python /app/test_authenticity.py
       - run: docker compose exec -T media python /app/test_prepare_authenticity.py
       - run: docker compose exec -T media python /app/test_real_benchmark.py
+      - run: docker compose exec -T media python /app/test_neural_image.py
+      - run: docker compose exec -T media python /app/test_neural_voice.py
       - run: python3 scripts/phase14-test.py --outage
       - run: python3 scripts/phase14b-jobs-test.py --outage
       - uses: actions/setup-node@v4

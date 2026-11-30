@@ -62,16 +62,20 @@ def main():
         onnx.checker.check_model(str(graph))
         opts=ort.SessionOptions();opts.intra_op_num_threads=1;opts.inter_op_num_threads=1
         sess=ort.InferenceSession(str(graph),sess_options=opts,providers=["CPUExecutionProvider"])
-        probs=[];labels=[];max_error=0.;h=hashlib.sha256()
+        probs=[];reference_probs=[];labels=[];max_error=0.;h=hashlib.sha256()
         for path,y in rows:
             x=features(path,"image_generated")[None]
             with torch.no_grad():ref=float(model(torch.from_numpy(x)).item())
             actual=float(sess.run(["logit"],{"image":x})[0].item())
-            if not np.isfinite(actual):raise ValueError("Nonfinite inference")
+            if not np.isfinite([ref,actual]).all():raise ValueError("Nonfinite inference")
             max_error=max(max_error,abs(ref-actual))
-            probs.append(float(1/(1+np.exp(-np.clip(actual,-40,40)))));labels.append(y)
+            probs.append(float(1/(1+np.exp(-np.clip(actual,-40,40)))))
+            reference_probs.append(float(1/(1+np.exp(-np.clip(ref,-40,40)))));labels.append(y)
             h.update(bytes.fromhex(sha(path.read_bytes())))
         low,high=m["thresholds"];result=metrics(probs,labels,low,high)
+        def classes(values):
+            p=np.asarray(values);return np.where(p>=high,1,np.where(p<=low,0,-1))
+        if not np.array_equal(classes(probs),classes(reference_probs)):raise ValueError("Export decision parity failed")
         print(json.dumps({"independent":result,"maxLogitError":max_error},indent=2))
         if max_error>1e-3 or not gate(result):raise ValueError("External research or export parity gate failed; no activation")
         meta={"schema":1,"task":"image_generated","researchOnly":True,"fixture":False,
