@@ -10,6 +10,13 @@ printf 'POSTGRES_PASSWORD=fixture-password\nAPP_PORT=8080\nSCAN_HMAC_SECRET=%064
 cp "$tmp/.env" "$tmp/before"
 bash -n "$tmp/scripts/init-local.sh"
 bash "$tmp/scripts/init-local.sh" >/dev/null
+# The non-root detector needs to traverse the model mount; .env stays owner-only.
+python3 - "$tmp" <<'PY'
+import pathlib, stat, sys
+root = pathlib.Path(sys.argv[1])
+assert (root / "models").stat().st_mode & stat.S_IXOTH
+assert stat.S_IMODE((root / ".env").stat().st_mode) == 0o600
+PY
 grep -Eq '^ASYNC_INPUT_KEY=[0-9a-fA-F]{64}$' "$tmp/.env"
 grep -Ev '^(ASYNC_INPUT_KEY|GRAPH_PASSWORD)=' "$tmp/.env" | sed '/^$/d' > "$tmp/after"
 cmp "$tmp/before" "$tmp/after"
