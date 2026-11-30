@@ -37,3 +37,6 @@ Android Studio + a running Android emulator: npm run android. Use a matching SDK
 
 ## Acceptance status
 Source, nine mocked client tests and a separate GitHub Actions mobile check added; dependency installation, actual typecheck/bundle/unit test execution and simulator acceptance not yet evidenced. No app published, no paid resources created. Phase 15 must remain pending runtime verification until tests run. Public TLS, verified email, secure session persistence if desired, real-device networking, native store privacy/security requirements and signing belong to later phases.
+
+## Operator closeout
+Operator reported successful iOS and Android bundle exports after chained typecheck and tests. Xcode installation blocked native launch. Native iOS/Android acceptance deferred, not waived. Three moderate npm audit findings remain; no forced SDK downgrade. Lockfile and remediation pending.
