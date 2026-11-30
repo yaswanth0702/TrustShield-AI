@@ -58,3 +58,6 @@ Durable encrypted multimedia job queue and local licensed-dataset preparation ut
 
 ### Phase 14 full neural paths and remaining validation
 [Completion workflow](docs/phase-14-completion.md): all four local research inference paths implemented; reviewed dataset preparation and evidence inventory added. Actual face/video training, independent evaluations and enabled runtime verification remain pending.
+
+### Phase 14 external benchmark run
+[Acquisition and evaluation guide](docs/phase-14-dataset-run.md). Local-only bounded acquisition and gated export runner; no automatic model activation.
