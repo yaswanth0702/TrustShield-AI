@@ -29,7 +29,7 @@
 11. Risk: evidence aggregation, partial/inconclusive, provenance and method.
 12. Web: accessible React/Next.js, history/deletion and error states.
 13. Graph: reviewed entity links, bounded traversal and optional semantic retrieval.
-14. Media: consent, quarantine, OCR/audio/video models and quality checks.
+14. Media: scoped local inspection and durable encrypted media jobs closed based on operator-reported checks. Learned image/video/voice/face authenticity research deferred; no validated active media models. See [closeout](phase-14-closeout.md).
 15. Mobile: user-initiated scan, permissions and test.
 16. Extension: minimal permissions, no background collection without explicit design/consent.
 17. Security: threat matrix, isolation, audit, retention and recovery.

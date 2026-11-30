@@ -1,4 +1,6 @@
-# Revised Phase 14: generated images and visual video manipulation
+# Deferred Phase 14 research: generated images and visual video manipulation
+
+**Status:** This is a retained research plan, not a current release gate. The local inspection milestone is closed under [Phase 14 closeout](phase-14-closeout.md). Actual image and video training, independent evaluation and activation are deferred at the operator's request. Use native Terminal training when resumed; Kaggle remains optional.
 
 Retain SMS/URL models, inspection, OCR/QR and encrypted jobs. Voice and standalone still-face research classifiers deferred; code and reports retained. Neither prior failed candidate is eligible for activation. Prior external accuracy: image 46.5% on 200 GenImage BigGAN samples; voice 38.5% on 200 In-the-Wild clips. Not new measurements.
 
@@ -33,4 +35,4 @@ python3 scripts/smoke.py
 For passing reviewed bundles, copy the version directories into models/media-auth/neural-image or neural-video. Run manage-neural-model.py image/video activate --version EXACT_HASH --reviewed-local-research after checking origin and terms. Set MEDIA_NEURAL_IMAGE_ENABLED=1 and MEDIA_NEURAL_VIDEO_ENABLED=1 only for permitted research. Rebuild media, run scripts/phase14b-active-test.py --image REVIEWED_PNG --video REVIEWED_MP4. Verify latency, memory, out-of-domain behavior and rollback. Disable on errors. No authenticity guarantees or public/commercial approval.
 
 ## Acceptance
-Code, notebooks and test definitions implemented; new tests, training, dataset/cloud-use permissions, independent metrics, actual activation, enabled API latency/memory remain pending. Voice and standalone face deferred. No new neural model is active. Phase 14 is not fully validated until remaining checks pass.
+Code, notebooks and test definitions implemented; new tests, training, dataset/cloud-use permissions, independent metrics, actual activation, enabled API latency/memory remain pending. Voice and standalone face deferred. No new neural model is active. The learned multimedia detectors are not validated until remaining checks pass; the scoped local inspection milestone is closed separately.

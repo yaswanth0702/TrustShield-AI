@@ -3,7 +3,7 @@
 Privacy-conscious digital fraud risk screening. Private, local-first development; no paid resources without approval.
 
 ## Development status
-Phases 1–10 passed core local checks (developer screenshots). Phase 11 combined risk assessment implementation pending runtime verification. Historical holdout models and local distributed system verified; no public deployment.
+Phases 1–13 core local workflows have passed operator-reported checks. Phase 14 is closed for the scoped multimedia inspection and durable media job milestone; learned multimedia authenticity research is deferred. No public deployment. See the [Phase 14 closeout](docs/phase-14-closeout.md) for evidence and limitations. Phase 15 mobile is next.
 
 ## Design documentation
 - [Architecture overview](docs/architecture.md)
@@ -30,37 +30,19 @@ See [Phase 10](docs/phase-10.md) for Redis, Kafka, encrypted background inputs, 
 See [Phase 11](docs/phase-11.md) for combined assessments, independent score semantics, detector provenance and partial results.
 
 ## Phase 12 web workspace
-The frontend uses a static Next.js/React/TypeScript export with Tailwind CSS, existing Nginx/API routing and build-generated CSP hashes. See [Phase 12](docs/phase-12.md). Browser verification is pending.
+The frontend uses a static Next.js/React/TypeScript export with Tailwind CSS, existing Nginx/API routing and build-generated CSP hashes. See [Phase 12](docs/phase-12.md). Operator browser and typecheck verification passed.
 
 ## Phase 13 reviewed relationship graph
-Neo4j derived graph, Kafka refresh events, owner-scoped identifier fingerprints, bounded BFS/DFS, union-find and Jaccard overlap. See [Phase 13](docs/phase-13.md). Runtime verification pending.
+Neo4j derived graph, Kafka refresh events, owner-scoped identifier fingerprints, bounded BFS/DFS, union-find and Jaccard overlap. See [Phase 13](docs/phase-13.md). Operator local graph and recovery checks passed.
 
-## Phase 14 multimedia inspection (partial milestone)
-See [Phase 14](docs/phase-14.md). Isolated PDF/OCR/QR/audio/video inspection with explicit unassessed authenticity. Deepfake/synthetic-voice classifiers and durable multimedia jobs are not implemented. Runtime verification pending.
+## Phase 14 multimedia inspection (scoped milestone closed)
+[Closeout and verification record](docs/phase-14-closeout.md). Authenticated bounded multimedia inspection, PDF/OCR/QR, redaction and durable encrypted media jobs passed the reported local checks. Media authenticity remains unassessed when no model is active.
 
-## Phase 14B experimental authenticity baselines
-See [model training and activation](docs/phase-14b.md). Four trainable CPU baselines, group-separated holdout evaluation and optional read-only model registry. No validated real-world model has been activated; durable media jobs remain pending.
+### Phase 14 research follow-up (deferred)
+- [Multimedia inspection](docs/phase-14.md) and [durable media jobs](docs/phase-14b-jobs.md).
+- [Baseline research](docs/phase-14b.md), [real training](docs/media-real-training.md), [neural training](docs/media-neural-training.md), [voice v3](docs/media-neural-v3.md) and [registry acceptance](docs/phase-14b-final.md).
+- [Neural completion workflow](docs/phase-14-completion.md) and [external evaluation](docs/phase-14-dataset-run.md). Existing image and voice candidates failed independent evaluation and remain inactive.
+- [Improved image and video transfer models](docs/phase-14-release-scope.md): code and GPU notebooks retained; actual training, independent evaluation and enabled inference deferred. Native Terminal training is preferred when resumed.
 
-### Phase 14B follow-up
-Durable encrypted multimedia job queue and local licensed-dataset preparation utilities: [documentation](docs/phase-14b-jobs.md). New runtime integration tests pending. Real trained authenticity models and independent evaluations remain pending.
-
-### Real benchmark training
-[Local training guide](docs/media-real-training.md): CIFAKE and ASVspoof archive adapters, validation-only threshold selection and offline candidate training. The background media queue passed developer local integration and browser tests. No actual benchmark metrics yet.
-
-### Neural multimedia training (research)
-[Neural training guide](docs/media-neural-training.md). Native PyTorch training on CPU or Apple MPS, four architectures and separate candidate artifacts. Real results and runtime activation pending; the existing media service is unchanged.
-
-### Voice model improvement and opt-in neural image inference
-[Phase 14B v3 guide](docs/media-neural-v3.md): dual-feature residual attention CNN, validation calibration, and independently gated ONNX image export/runtime. Actual v3 training, independent image dataset and enabled runtime verification pending.
-
-### Phase 14B remaining verification
-[Final research integration and acceptance checklist](docs/phase-14b-final.md). Image and voice neural candidates passed local historical benchmark gates. Optional voice ONNX export/inference, operator registry activation/rollback and parity tests implemented. Independent datasets, real export, enabled runtime tests and face/video training still outstanding. No neural model activated by this commit.
-
-### Phase 14 full neural paths and remaining validation
-[Completion workflow](docs/phase-14-completion.md): all four local research inference paths implemented; reviewed dataset preparation and evidence inventory added. Actual face/video training, independent evaluations and enabled runtime verification remain pending.
-
-### Phase 14 external benchmark run
-[Acquisition and evaluation guide](docs/phase-14-dataset-run.md). Local-only bounded acquisition and gated export runner; no automatic model activation.
-
-### Revised Phase 14: image and video transfer models
-[Research release scope and GPU notebook workflow](docs/phase-14-release-scope.md). Voice and standalone face deferred; real image/video training and independent evaluation remain pending. No activation gates weakened.
+## Next milestone
+Phase 15 mobile application. See [architecture decisions and phase gates](docs/decisions-and-roadmap.md).
