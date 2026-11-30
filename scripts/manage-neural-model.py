@@ -10,6 +10,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/"media-services"))
 from neural_image import load as image_load
 from neural_voice import load as voice_load
+from neural_visual import load as visual_load
 
 def read_pointer(path):
     if not path.exists():return None
@@ -31,7 +32,7 @@ def write_pointer(path,value):
 
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument("task",choices=("image","voice"));p.add_argument("action",choices=("status","activate","rollback","disable"))
+    p.add_argument("task",choices=("image","voice","face","video"));p.add_argument("action",choices=("status","activate","rollback","disable"))
     p.add_argument("--version");p.add_argument("--reviewed-local-research",action="store_true")
     a=p.parse_args()
     root=ROOT/"models/media-auth"/("neural-"+a.task)
@@ -51,7 +52,7 @@ def main():
     if not a.reviewed_local_research:raise SystemExit("Explicit --reviewed-local-research is required")
     version=read_pointer(previous) if a.action=="rollback" else a.version
     if not version or not re.fullmatch("[a-f0-9]{64}",version):raise ValueError("A valid reviewed version is required")
-    load=image_load if a.task=="image" else voice_load
+    load={"image":image_load,"voice":voice_load,"face":lambda r,v:visual_load(r,v,"face_manipulation"),"video":lambda r,v:visual_load(r,v,"video_manipulation")}[a.task]
     meta,session=load(str(root),version) # integrity, schema, gates and actual CPU graph load
     print(json.dumps({"version":version,"independent":meta["independent"],"externalDataset":meta["externalDataset"]},indent=2))
     current=read_pointer(pointer)

@@ -135,6 +135,12 @@ def assess(path, report):
                 if neural is not None:
                     output.append(neural)
                     continue
+            if task in ('face_manipulation','video_manipulation'):
+                from neural_visual import assess as visual_assess
+                neural=visual_assess(path,report,task)
+                if neural is not None:
+                    output.append(neural)
+                    continue
             active=load(task)
             if active:
                 model,version=active

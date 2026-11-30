@@ -55,3 +55,6 @@ Durable encrypted multimedia job queue and local licensed-dataset preparation ut
 
 ### Phase 14B remaining verification
 [Final research integration and acceptance checklist](docs/phase-14b-final.md). Image and voice neural candidates passed local historical benchmark gates. Optional voice ONNX export/inference, operator registry activation/rollback and parity tests implemented. Independent datasets, real export, enabled runtime tests and face/video training still outstanding. No neural model activated by this commit.
+
+### Phase 14 full neural paths and remaining validation
+[Completion workflow](docs/phase-14-completion.md): all four local research inference paths implemented; reviewed dataset preparation and evidence inventory added. Actual face/video training, independent evaluations and enabled runtime verification remain pending.

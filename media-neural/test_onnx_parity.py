@@ -19,7 +19,9 @@ class Tests(unittest.TestCase):
     def test_export(self):
         torch.set_num_threads(2);torch.manual_seed(42)
         for task,arch,name,shape in (("image_generated",None,"image",(1,3,32,32)),
-                 ("synthetic_voice","lfcc-logmel-residual-v2","audio",(1,2,64,512))):
+                 ("synthetic_voice","lfcc-logmel-residual-v2","audio",(1,2,64,512)),
+                 ("face_manipulation",None,"visual",(1,3,128,128)),
+                 ("video_manipulation",None,"visual",(1,6,3,64,64))):
             with self.subTest(task=task),tempfile.TemporaryDirectory() as d:
                 model=build(task,arch).eval()
                 x=torch.randn(shape);path=Path(d)/"fixture.onnx"
