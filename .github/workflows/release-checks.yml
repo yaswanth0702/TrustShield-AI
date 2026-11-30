@@ -2,7 +2,10 @@ name: Release preparation checks
 on:
   workflow_dispatch:
   pull_request:
-    paths: ['extension/**','deploy/**','scripts/verify-release.sh','scripts/ci-restore-drill.py','scripts/release-security.py','scripts/benchmark-scale.py','scripts/benchmark_async.py','scripts/smoke.py','docker-compose.yml','scripts/staging-local.sh','scripts/backup-postgres.sh','.github/workflows/release-checks.yml']
+    paths: ['extension/**','deploy/**','ai-services/**','media-services/**','backend/**','frontend/**','scripts/staging-images.py','scripts/ci-schema-scale.sh','scripts/verify-release.sh','scripts/ci-restore-drill.py','scripts/release-security.py','scripts/benchmark-scale.py','scripts/benchmark_async.py','scripts/smoke.py','docker-compose.yml','scripts/staging-local.sh','scripts/backup-postgres.sh','.github/workflows/release-checks.yml']
+concurrency:
+  group: release-checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -18,8 +21,13 @@ jobs:
       - run: python3 -m py_compile scripts/release-security.py scripts/benchmark-scale.py
       - run: for script in scripts/{staging-local,backup-postgres,verify-release}.sh; do bash -n "$script" || exit 1; done
       - uses: hashicorp/setup-terraform@v3
-      - run: terraform -chdir=deploy/azure init -backend=false
+      - run: terraform -chdir=deploy/azure init -backend=false -lockfile=readonly
       - run: terraform -chdir=deploy/azure validate
+      - name: Test staging plan without Azure credentials
+        run: |
+          ssh-keygen -q -t rsa -b 2048 -N '' -f "$RUNNER_TEMP/test-key"
+          export TF_VAR_ssh_public_key="$(cat "$RUNNER_TEMP/test-key.pub")"
+          terraform -chdir=deploy/azure test
   security-local:
     runs-on: ubuntu-latest
     timeout-minutes: 55
@@ -39,6 +47,13 @@ jobs:
             exit 1
           fi
           python3 scripts/benchmark-scale.py --rows 10000000 --allow-large
+      - name: Rehearse offline staging on the disposable runner
+        run: |
+          bundle="$RUNNER_TEMP/staging-images"
+          checksum=$(python3 scripts/staging-images.py pack "$bundle")
+          docker compose down -v
+          bash scripts/staging-local.sh --approved-private-staging "$bundle" "$checksum"
+          rm -rf "$bundle"
       - name: Inventory image packages
         id: syft
         uses: anchore/sbom-action/download-syft@e22c389904149dbc22b58101806040fa8d37a610
@@ -92,3 +107,21 @@ jobs:
           trap 'kill "$forward" 2>/dev/null || true' EXIT
           curl --fail --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:18001/health
 
+  application-schema:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      bench:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: schema_bench
+          POSTGRES_PASSWORD: disposable-workflow-fixture
+        options: >-
+          --health-cmd "pg_isready -U postgres -d schema_bench"
+          --health-interval 3s --health-timeout 2s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Measure the migrated scan table with 10M synthetic rows
+        env:
+          BENCH_CONTAINER: ${{ job.services.bench.id }}
+        run: bash scripts/ci-schema-scale.sh

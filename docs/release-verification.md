@@ -11,7 +11,7 @@ docker compose up --build -d --wait --wait-timeout 300
 bash scripts/verify-release.sh
 ```
 
-Use the pull command on the local `main` branch after the release runner is merged. A divergent branch or a conflicting local edit needs review before continuing. Keep the existing `.env` and database volume. The checks create synthetic local accounts, jobs and scans.
+Use the pull command on the local `main` branch. A divergent branch or a conflicting local edit needs review before continuing. Keep the existing `.env` and database volume. The checks create synthetic local accounts, jobs and scans.
 
 The runner tests the extension, checks popup syntax, verifies local security settings, measures a 100,000-row temporary PostgreSQL table, submits ten async jobs and runs the authenticated web smoke test. It stops on the first failure. The benchmark prints table size, the query plan and timings. The async check prints acceptance and observed completion times. Record those values with the commit, host and container limits when reporting results.
 
@@ -20,10 +20,10 @@ The runner tests the extension, checks popup syntax, verifies local security set
 | Area | Evidence | Remaining work |
 | --- | --- | --- |
 | Compose | Operator screenshot shows five application images built and all nine services healthy. | Clean GitHub-hosted Compose startup and the complete release runner passed at b23d406. |
-| Extension | Five Node tests passed against main at `84b4e54d`. Popup syntax passed. | Run the Chromium popup integration test and manually verify toolbar capture in Chrome and Edge. |
+| Extension | Five Node tests passed against main at `84b4e54d`. Popup syntax passed. | Chromium popup sign-in, consent, scan and logout passed at 1b70df4. Manual toolbar capture in Chrome and Edge remains open. |
 | Security and recovery | The local release preflight checks container settings, secrets, anonymous requests and account isolation. | Preflight and isolated restore passed at b23d406. The first inventory found high and critical matches. Recheck the private reports after dependency updates. |
-| Performance | The runner exercises 100,000 synthetic metadata rows and ten jobs. | At b23d406 the ten-job p95 was 523 ms for acceptance and 3.12 s for observed completion. The 10M synthetic metadata run also passed. Application-schema capacity remains unmeasured. |
-| Orchestration | Compose setup, the inference-only Kubernetes manifest and Terraform configuration are in the repository. | Inference rollout, service health and Terraform validation passed at b23d406. An authenticated Azure plan remains pending. |
+| Performance | The runner exercises 100,000 synthetic metadata rows and ten jobs. | At b23d406 the ten-job p95 was 523 ms for acceptance and 3.12 s for observed completion. The 10M synthetic metadata run also passed. The [pre-cloud benchmark](pre-cloud.md) now measures the migrated scan table separately. |
+| Orchestration | Compose setup, the inference-only Kubernetes manifest and Terraform configuration are in the repository. | Inference rollout, service health and Terraform validation passed at b23d406. The pre-cloud workflow also tests private access choices with a mocked provider. A subscription-specific plan remains pending. |
 | Cloud staging | No deployment has been verified. | Review credits, costs and private management access before approving Azure changes. |
 | Mobile and media | Mobile bundles passed according to the operator. Media inspection works within the scope of the Phase 14 closeout. | Native simulator acceptance and learned image, video and voice detection were deferred. |
 
