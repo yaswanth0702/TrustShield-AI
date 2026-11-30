@@ -2,7 +2,7 @@ name: Release preparation checks
 on:
   workflow_dispatch:
   pull_request:
-    paths: ['extension/**','deploy/**','scripts/release-security.py','scripts/benchmark-scale.py','scripts/staging-local.sh','scripts/backup-postgres.sh','.github/workflows/release-checks.yml']
+    paths: ['extension/**','deploy/**','scripts/verify-release.sh','scripts/ci-restore-drill.py','scripts/release-security.py','scripts/benchmark-scale.py','scripts/benchmark_async.py','scripts/smoke.py','docker-compose.yml','scripts/staging-local.sh','scripts/backup-postgres.sh','.github/workflows/release-checks.yml']
 permissions:
   contents: read
 jobs:
@@ -16,19 +16,79 @@ jobs:
       - run: node --test extension/tests/*.test.mjs
       - run: node --check extension/popup.mjs
       - run: python3 -m py_compile scripts/release-security.py scripts/benchmark-scale.py
-      - run: bash -n scripts/staging-local.sh scripts/backup-postgres.sh
+      - run: for script in scripts/{staging-local,backup-postgres,verify-release}.sh; do bash -n "$script" || exit 1; done
       - uses: hashicorp/setup-terraform@v3
       - run: terraform -chdir=deploy/azure init -backend=false
       - run: terraform -chdir=deploy/azure validate
   security-local:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
       - run: bash scripts/init-local.sh
       - run: docker compose up --build -d --wait --wait-timeout 300
-      - run: python3 scripts/release-security.py
-      - run: python3 scripts/benchmark-scale.py --rows 10000
-      - run: python3 scripts/benchmark_async.py --count 10
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: bash scripts/verify-release.sh
+      - run: python3 scripts/ci-restore-drill.py
+      - name: Measure 10M synthetic metadata rows on the disposable runner
+        run: |
+          available_kb=$(df -Pk /var/lib/docker | awk 'NR==2 {print $4}')
+          if ((available_kb < 4 * 1024 * 1024)); then
+            echo "Insufficient free disk for the opt-in 10M benchmark" >&2
+            exit 1
+          fi
+          python3 scripts/benchmark-scale.py --rows 10000000 --allow-large
+      - name: Inventory image packages
+        id: syft
+        uses: anchore/sbom-action/download-syft@e22c389904149dbc22b58101806040fa8d37a610
+      - name: Install image vulnerability scanner
+        id: grype
+        uses: anchore/scan-action/download-grype@1638637db639e0ade3258b51db49a9a137574c3e
+      - name: Scan the running images
+        env:
+          SYFT: ${{ steps.syft.outputs.cmd }}
+          GRYPE: ${{ steps.grype.outputs.cmd }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/image-reports"
+          cd "$RUNNER_TEMP/image-reports"
+          flagged=0
+          for service in $(docker compose --project-directory "$GITHUB_WORKSPACE" config --services); do
+            container=$(docker compose --project-directory "$GITHUB_WORKSPACE" ps -q "$service")
+            image=$(docker inspect --format '{{.Image}}' "$container")
+            "$SYFT" "docker:$image" -o "syft-json=$service.sbom.json"
+            "$GRYPE" "sbom:$service.sbom.json" -o json > "$service.findings.json"
+            count=$(jq '[.matches[] | select(.vulnerability.severity == "High" or .vulnerability.severity == "Critical")] | length' "$service.findings.json")
+            echo "$service: $count high or critical matches" >> "$GITHUB_STEP_SUMMARY"
+            if ((count > 0)); then flagged=1; fi
+          done
+          exit "$flagged"
+      - name: Save private image inventory and findings
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: image-reports
+          path: ${{ runner.temp }}/image-reports
+          if-no-files-found: ignore
+          retention-days: 7
       - if: always()
         run: docker compose down -v
+  kubernetes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: helm/kind-action@a1b0e391336a6ee6713a0583f8c6240d70863de3
+        with:
+          cluster_name: trustshield-release
+      - run: docker build -t trustshield-inference:local -f ai-services/Dockerfile .
+      - run: kind load docker-image trustshield-inference:local --name trustshield-release
+      - run: kubectl apply -f deploy/k8s/inference.yaml
+      - run: kubectl -n trustshield-lab rollout status deploy/inference --timeout=180s
+      - name: Read the service health endpoint
+        run: |
+          kubectl -n trustshield-lab port-forward svc/inference 18001:8000 > "$RUNNER_TEMP/port-forward.log" 2>&1 &
+          forward=$!
+          trap 'kill "$forward" 2>/dev/null || true' EXIT
+          curl --fail --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:18001/health
+

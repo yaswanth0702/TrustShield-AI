@@ -3,6 +3,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 umask 077
 mkdir -p models
+# The read-only bind mount is accessed by container UID 10001 on Linux.
+# Allow lookup of known filenames without granting listing or file access.
+chmod a+x models
 command -v openssl >/dev/null || { echo "openssl is required" >&2; exit 1; }
 if [[ ! -f .env ]]; then
   password="$(openssl rand -hex 24)"
