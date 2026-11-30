@@ -46,3 +46,6 @@ Neo4j derived graph, Kafka refresh events, owner-scoped identifier fingerprints,
 
 ## Next milestone
 Phase 15 mobile application. See [architecture decisions and phase gates](docs/decisions-and-roadmap.md).
+
+## Phase 15 mobile preview
+[Mobile setup and acceptance](docs/phase-15.md). React Native/Expo client added for local simulators. Native build, client tests and manual acceptance pending; public access is not enabled.

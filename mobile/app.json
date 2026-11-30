@@ -1,0 +1,29 @@
+{
+  "expo": {
+    "name": "TrustShield AI (Local)",
+    "slug": "trustshield-local",
+    "version": "0.15.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "platforms": [
+      "ios",
+      "android"
+    ],
+    "ios": {
+      "bundleIdentifier": "com.trustshield.local",
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSAppTransportSecurity": {
+          "NSAllowsLocalNetworking": true
+        }
+      }
+    },
+    "android": {
+      "package": "com.trustshield.local",
+      "allowBackup": false
+    },
+    "updates": {
+      "enabled": false
+    }
+  }
+}
