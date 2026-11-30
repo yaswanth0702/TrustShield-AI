@@ -27,6 +27,8 @@ The runner tests the extension, checks popup syntax, verifies local security set
 | Cloud staging | No deployment has been verified. | Review credits, costs and private management access before approving Azure changes. |
 | Mobile and media | Mobile bundles passed according to the operator. Media inspection works within the scope of the Phase 14 closeout. | Native simulator acceptance and learned image, video and voice detection were deferred. |
 
+The release workflow also backs up the disposable CI database and restores it into a network-isolated PostgreSQL container. It verifies a synthetic account and runs the database constraint suite against the restored copy. The workflow measures 10M rows in the synthetic metadata table after checking runner disk space, exercises the inference deployment in a temporary kind cluster and saves image inventories and vulnerability reports for seven days. High and critical matches require review. The Mac runner uses the smaller 100,000-row workload.
+
 ## Browser check
 
 With the default local stack running on port 8080 and the frontend test dependencies installed, run the following from the repository root.
