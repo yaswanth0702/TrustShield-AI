@@ -58,3 +58,6 @@ Private web-first staging preparation. See [architecture decisions and phase gat
 
 ## Local release verification
 [Run the release checks](docs/release-verification.md) or [rehearse private staging before Azure](docs/pre-cloud.md).
+
+## Phase 21 release acceptance
+[Release acceptance record and interview notes](docs/phase-21-release-record.md). This is a pre-release record, not production sign-off.
