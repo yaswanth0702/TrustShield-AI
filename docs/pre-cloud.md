@@ -1,6 +1,6 @@
 # Pre-cloud rehearsal
 
-The pre-cloud run uses disposable Linux runners. Its application-schema job applies the project's SQL migrations to PostgreSQL 16, inserts 10 million synthetic rows into `app_v1.scans` for 10,000 synthetic owners and times an indexed history query. The test records table and index size, the query plan and elapsed times. It bypasses HTTP, Kafka and the workers. The separate ten-job API benchmark measures those paths at low concurrency.
+The pre-cloud run uses disposable Linux runners. Its application-schema job applies the project's SQL migrations to PostgreSQL 16, loads 10 million synthetic rows into `app_v1.scans` for 10,000 synthetic owners and times an indexed history query. To reproduce a large read workload on the hosted runner, PostgreSQL loads the fixture between its pre-data and post-data restore phases. It restores the migrated indexes and validates constraints before the query. Fixture load time does not measure application write throughput. The test records table and index size, the query plan and elapsed times. It bypasses HTTP, Kafka and the workers. The separate ten-job API benchmark measures those paths at low concurrency.
 
 The static job validates Terraform and plans against a mocked Azure provider. It tests refusal without credit approval, the private NIC, disabled default outbound access and the inbound deny rule. It uses a throwaway SSH key and requires no Azure login. The Kubernetes job tests the inference service. Compose runs all nine services on the VM staging path.
 

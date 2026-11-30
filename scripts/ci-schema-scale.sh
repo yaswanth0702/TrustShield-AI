@@ -4,21 +4,30 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 [[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hosted ]] || exit 1
 : "${BENCH_CONTAINER:?Set this to the disposable workflow service container ID}"
-db=(docker exec -i "$BENCH_CONTAINER" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d schema_bench)
+pg=(docker exec -i "$BENCH_CONTAINER")
+sql=(psql -X -q -v ON_ERROR_STOP=1 -U postgres)
+db=("${pg[@]}" "${sql[@]}" -d schema_bench)
 "${db[@]}" -c "SELECT current_database()" >/dev/null
 available=$(docker exec "$BENCH_CONTAINER" df -Pk /var/lib/postgresql/data | awk 'NR == 2 {print $4}')
 ((available >= 12 * 1024 * 1024)) || { echo 'Less than 12 GiB available' >&2; exit 1; }
 migrations=$(find backend/src/main/resources/db/migration -maxdepth 1 -type f -name 'V*__*.sql' | sort -V)
 [[ -n "$migrations" ]] || { echo 'No migrations found' >&2; exit 1; }
+# Use native PostgreSQL dump/restore phases to build the synthetic read workload.
+# Restore the real constraints and indexes before timing the query.
+"${pg[@]}" createdb -U postgres migrated_template
 while IFS= read -r migration; do
-  "${db[@]}" < "$migration"
+  "${pg[@]}" "${sql[@]}" -d migrated_template < "$migration"
 done <<< "$migrations"
+"${pg[@]}" pg_dump -U postgres -Fc -f /tmp/benchmark-template.dump migrated_template
+restore=(-U postgres --exit-on-error -d schema_bench /tmp/benchmark-template.dump)
+"${pg[@]}" pg_restore --section=pre-data "${restore[@]}"
+"${pg[@]}" pg_restore --section=data "${restore[@]}"
 
 "${db[@]}" <<'SQL'
 SET statement_timeout = '25min';
 INSERT INTO app_v1.users(id,email_normalized,idp_subject)
 SELECT md5('owner-'||i)::uuid, i||'@example.invalid', 'test:'||i FROM generate_series(1,10000) i;
--- Commit each batch so PostgreSQL can release pending foreign-key triggers.
+-- Batch the fixture inserts to limit the size of each transaction.
 CREATE PROCEDURE seed_bench() LANGUAGE plpgsql AS $$
 BEGIN
   FOR batch IN 0..99 LOOP
@@ -29,11 +38,20 @@ BEGIN
            timestamptz '2026-01-01 UTC'+i*interval '1 second'
     FROM generate_series(batch*100000+1,(batch+1)*100000) i;
     COMMIT;
+    IF (batch+1)%10=0 THEN
+      RAISE NOTICE 'Loaded % scan rows', (batch+1)*100000;
+    END IF;
   END LOOP;
 END
 $$;
 \timing on
 CALL seed_bench();
+DROP PROCEDURE seed_bench();
+SQL
+
+time "${pg[@]}" pg_restore --section=post-data --jobs=2 "${restore[@]}"
+"${db[@]}" <<'SQL'
+\timing on
 ANALYZE app_v1.scans;
 DO $$
 BEGIN
@@ -43,6 +61,6 @@ BEGIN
 END
 $$;
 SELECT count(*) AS rows, pg_total_relation_size('app_v1.scans') AS table_and_index_bytes FROM app_v1.scans;
-EXPLAIN (ANALYZE, BUFFERS) SELECT id,created_at FROM app_v1.scans WHERE owner_id=md5('owner-42')::uuid
+EXPLAIN (ANALYZE, BUFFERS) SELECT id,created_at FROM app_v1.scans WHERE owner_id=md5('owner-42')::uuid AND deleted_at IS NULL
 ORDER BY created_at DESC,id DESC LIMIT 20;
 SQL
