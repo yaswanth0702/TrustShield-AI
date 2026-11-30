@@ -49,3 +49,6 @@ Durable encrypted multimedia job queue and local licensed-dataset preparation ut
 
 ### Neural multimedia training (research)
 [Neural training guide](docs/media-neural-training.md). Native PyTorch training on CPU or Apple MPS, four architectures and separate candidate artifacts. Real results and runtime activation pending; the existing media service is unchanged.
+
+### Voice model improvement and opt-in neural image inference
+[Phase 14B v3 guide](docs/media-neural-v3.md): dual-feature residual attention CNN, validation calibration, and independently gated ONNX image export/runtime. Actual v3 training, independent image dataset and enabled runtime verification pending.

@@ -73,7 +73,7 @@ export function MediaPanel({session}:{session:Session}){
  <p className="small muted">{{MODEL_NOT_ACTIVE:'No reviewed model activated',UNAVAILABLE:'Detector unavailable',INCONCLUSIVE:'Inconclusive',MANIPULATION_SIGNALS:'Experimental manipulation signals',LIMITED_SIGNALS:'Limited experimental signals'}[a.status as 'MODEL_NOT_ACTIVE'|'UNAVAILABLE'|'INCONCLUSIVE'|'MANIPULATION_SIGNALS'|'LIMITED_SIGNALS']??a.status}</p>
  {a.score!==null&&<p>Uncalibrated model score: {a.score.toFixed(3)}</p>}
  {a.modelVersion&&<p className="small muted wrap">Version: {a.modelVersion}</p>}
- <p className="small muted">Research baseline only; limited sampling and dataset coverage. Low scores do not establish authenticity.</p></article>)}</div>:<p className="small muted">No applicable authenticity detector for this file type.</p>}
+ <p className="small muted">Research model only; limited sampling and dataset coverage. Low scores do not establish authenticity.</p></article>)}</div>:<p className="small muted">No applicable authenticity detector for this file type.</p>}
  <h3>Observed warning signs</h3>{report.evidence.length?<ul className="evidence">{report.evidence.map((s,i)=><li key={i}>{s}</li>)}</ul>:<p>No configured text or QR warning signs were found in the sample. This does not mean the file is safe.</p>}
  <h3>Inspection limits</h3><ul className="evidence">{report.limitations.map((s,i)=><li key={i}>{s}</li>)}</ul><p className="small muted">Method: {report.method} · {selected?'Stored background report':'Unsaved local report'}</p></section>}</>;
 }

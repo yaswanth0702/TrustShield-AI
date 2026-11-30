@@ -48,7 +48,10 @@ class ImageClassifier(nn.Module):
     def forward(self,x):
         return self.model(x).squeeze(-1)
 
-def build(task):
+def build(task,architecture=None):
+    if task=="synthetic_voice" and architecture=="lfcc-logmel-residual-v2":
+        from voice_v2 import VoiceResidual
+        return VoiceResidual()
     if task=="image_generated":
         model=small_resnet()
         model.fc=nn.Sequential(nn.Dropout(.25),nn.Linear(512,1))

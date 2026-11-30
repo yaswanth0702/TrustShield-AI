@@ -16,6 +16,8 @@ esac
 [[ -d "$input" && -f "$input/manifest.csv" ]] || { echo "Prepared manifest missing: $input/manifest.csv" >&2; exit 2; }
 [[ -x .venv-media/bin/python ]] || { echo "Run bash scripts/setup-media-neural.sh first" >&2; exit 2; }
 export PYTORCH_ENABLE_MPS_FALLBACK=1
+set --
+if [[ "$task" == synthetic_voice && "${NEURAL_VOICE_V2:-1}" == 1 ]]; then set -- --voice-v2; fi
 .venv-media/bin/python media-neural/train.py --task "$task" --root "$input" --manifest "$input/manifest.csv" \
   --output "models/media-neural/$task-$run" --dataset "$dataset" --license "$license" --license-reviewed \
-  --epochs "${NEURAL_EPOCHS:-15}" --batch "${NEURAL_BATCH:-16}" --device "${NEURAL_DEVICE:-auto}"
+  --epochs "${NEURAL_EPOCHS:-15}" --batch "${NEURAL_BATCH:-16}" --device "${NEURAL_DEVICE:-auto}" "$@"

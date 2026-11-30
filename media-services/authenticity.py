@@ -123,6 +123,12 @@ def assess(path, report):
     for task in tasks:
         result={"task":task,"status":"MODEL_NOT_ACTIVE","modelVersion":None,"score":None}
         try:
+            if task=='image_generated':
+                from neural_image import assess as neural_assess
+                neural=neural_assess(path)
+                if neural is not None:
+                    output.append(neural)
+                    continue
             active=load(task)
             if active:
                 model,version=active

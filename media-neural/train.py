@@ -59,8 +59,8 @@ def evaluate(model,loader,device):
         probs.extend(torch.sigmoid(z).cpu().tolist());labels.extend(y.int().tolist())
     return np.array(probs),np.array(labels)
 
-def loader(rows,task,batch,train=False,seed=42):
-    return DataLoader(MediaDataset(rows,task,train),batch_size=batch,shuffle=train,
+def loader(rows,task,batch,train=False,seed=42,architecture=None):
+    return DataLoader(MediaDataset(rows,task,train,architecture),batch_size=batch,shuffle=train,
                       num_workers=0,generator=torch.Generator().manual_seed(seed))
 
 def gate(m):
@@ -76,12 +76,14 @@ def train(a):
     device=device_for(a.device)
     rows,provenance=manifest(a.root,a.manifest,a.task,a.fixture)
     print("Training",a.task,"on",device,{k:len(v) for k,v in rows.items()},flush=True)
-    model=build(a.task).to(device)
+    architecture='lfcc-logmel-residual-v2' if a.task=='synthetic_voice' and getattr(a,'voice_v2',False) else ARCH[a.task]
+    improved=architecture=='lfcc-logmel-residual-v2'
+    model=build(a.task,architecture).to(device)
     opt=torch.optim.AdamW(model.parameters(),lr=.0003,weight_decay=.0001)
     labels=[y for _,y in rows["train"]]
     loss_fn=nn.BCEWithLogitsLoss(pos_weight=torch.tensor((len(labels)-sum(labels))/sum(labels),device=device))
-    training=loader(rows["train"],a.task,a.batch,True,a.seed)
-    validation=loader(rows["validation"],a.task,a.batch)
+    training=loader(rows['train'],a.task,a.batch,True,a.seed,architecture)
+    validation=loader(rows['validation'],a.task,a.batch,architecture=architecture)
     best=None;best_auc=-1.;best_epoch=0;history=[]
     for epoch in range(1,a.epochs+1):
         model.train();loss_sum=0.;seen=0
@@ -107,21 +109,27 @@ def train(a):
         if epoch-best_epoch>=a.patience:break
     if best is None:raise ValueError("No eligible checkpoint")
     model.load_state_dict(best)
-    p,y=evaluate(model,validation,device);low,high=threshold(p,y)
+    p,y=evaluate(model,validation,device)
+    calibration=None
+    if improved:
+        from calibration import fit,apply,select
+        calibration=fit(p,y);p=apply(p,calibration);low,high=select(p,y,metrics)
+    else:low,high=threshold(p,y)
     val=metrics(p,y,low,high)
     # Held-out test is evaluated only after checkpoint and thresholds are locked.
-    p,y=evaluate(model,loader(rows["test"],a.task,a.batch),device)
+    p,y=evaluate(model,loader(rows["test"],a.task,a.batch,architecture=architecture),device)
+    if improved:p=apply(p,calibration)
     test=metrics(p,y,low,high)
     a.output.mkdir(parents=True,exist_ok=False)
     weights=a.output/"weights.safetensors";save_file(best,str(weights))
-    report={"schema":1,"task":a.task,"architecture":ARCH[a.task],"preprocessVersion":"media-neural-v1",
+    report={"schema":1,"task":a.task,"architecture":architecture,"preprocessVersion":"media-neural-voice-v2" if improved else "media-neural-v1","calibration":calibration,
             "dataset":a.dataset,"license":a.license,"fixture":a.fixture,"researchOnly":True,
             "device":str(device),"torchVersion":str(torch.__version__),"pythonVersion":sys.version,
             "torchvisionVersion":__import__("torchvision").__version__,
             "seed":a.seed,"bestEpoch":best_epoch,"thresholds":[low,high],"splitCounts":{k:len(v) for k,v in rows.items()},
             "validation":val,"test":test,"history":history,"provenance":provenance,
             "weightsSha256":sha(weights.read_bytes()),"minimumResearchGate":not a.fixture and gate(val) and gate(test),
-            "activated":False,"limitations":"Uncalibrated scores; historical benchmark subset, not prospective or cross-domain validation. Fixture runs are never eligible. Native training candidate, not compatible with the live spectral JSON registry."}
+            "activated":False,"limitations":"Scores are not deployment probabilities; calibration if present is fit on the same validation partition as thresholds. Historical benchmark subset, not prospective or cross-domain validation. Fixture runs are never eligible. Native training candidate, not compatible with the live spectral JSON registry."}
     (a.output/"report.json").write_text(json.dumps(report,indent=2,allow_nan=False)+"\n")
     print(json.dumps(report,indent=2,allow_nan=False),flush=True)
     return report
@@ -136,5 +144,6 @@ def main():
     p.add_argument("--patience",type=int,default=4);p.add_argument("--seed",type=int,default=42)
     p.add_argument("--device",choices=("auto","cpu","mps"),default="auto")
     p.add_argument("--fixture",action="store_true")
+    p.add_argument("--voice-v2",action="store_true")
     train(p.parse_args())
 if __name__=="__main__":main()

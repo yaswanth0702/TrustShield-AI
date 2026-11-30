@@ -93,9 +93,13 @@ services:
       retries: 24
       start_period: 30s
   media:
-    build: ./media-services
+    build:
+      context: ./media-services
+      args:
+        MEDIA_NEURAL_IMAGE_ENABLED: ${MEDIA_NEURAL_IMAGE_ENABLED:-0}
     environment:
       MEDIA_AUTH_MODELS: /auth-models
+      MEDIA_NEURAL_IMAGE_ENABLED: ${MEDIA_NEURAL_IMAGE_ENABLED:-0}
     volumes:
       - ./models/media-auth:/auth-models:ro
     networks: [media]

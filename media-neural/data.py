@@ -120,12 +120,16 @@ def features(path,task):
     raise ValueError("Unknown task")
 
 class MediaDataset(Dataset):
-    def __init__(self,rows,task,augment=False):
-        self.rows=rows;self.task=task;self.augment=augment
+    def __init__(self,rows,task,augment=False,architecture=None):
+        self.rows=rows;self.task=task;self.augment=augment;self.architecture=architecture
     def __len__(self):return len(self.rows)
     def __getitem__(self,index):
         path,label=self.rows[index]
-        x=torch.from_numpy(features(path,self.task))
+        if self.architecture=='lfcc-logmel-residual-v2':
+            from voice_v2 import features as voice_features
+            x=torch.from_numpy(voice_features(pcm(path),self.augment))
+        else:
+            x=torch.from_numpy(features(path,self.task))
         if self.augment and self.task!="synthetic_voice" and torch.rand(()).item()<.5:
             x=x.flip(-1) # Same horizontal flip across all frames.
         return x,torch.tensor(label,dtype=torch.float32)
