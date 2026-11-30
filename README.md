@@ -48,13 +48,13 @@ Neo4j derived graph, Kafka refresh events, owner-scoped identifier fingerprints,
 Private web-first staging preparation. See [architecture decisions and phase gates](docs/decisions-and-roadmap.md).
 
 ## Phase 15 mobile preview
-[Mobile setup and acceptance](docs/phase-15.md). React Native/Expo client added for local simulators. Native build, client tests and manual acceptance pending; public access is not enabled.
+[Mobile setup and acceptance](docs/phase-15.md). React Native/Expo client added for local simulators. Mobile unit checks and bundle exports are separate from deferred native simulator acceptance.
 
 ## Phase 16 browser extension
-[Local extension guide](docs/phase-16.md). Browser runtime acceptance pending.
+[Local extension guide](docs/phase-16.md). Chromium login, consent, scan and logout passed. Manual browser toolbar capture remains open.
 
 ## Phases 17–20
-[Security, scale, orchestration and Azure staging preparation](docs/phases-17-20.md). Runtime and cloud approval gates remain open.
+[Security, scale, orchestration and Azure staging preparation](docs/phases-17-20.md). The local stack and recovery tests passed. The image scan and cloud approval remain release gates.
 
 ## Local release verification
-[Run the release checks and review the verification record](docs/release-verification.md).
+[Run the release checks](docs/release-verification.md) or [rehearse private staging before Azure](docs/pre-cloud.md).

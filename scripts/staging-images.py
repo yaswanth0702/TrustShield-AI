@@ -23,6 +23,8 @@ def digest(path):
 
 
 def revision():
+    if output("git", "status", "--porcelain", "--untracked-files=normal"):
+        raise SystemExit("Use a clean checkout of the reviewed commit")
     return output("git", "rev-parse", "HEAD")
 
 
@@ -35,8 +37,7 @@ def image_tag(service, image_id):
 def pack(destination):
     if destination.exists():
         raise SystemExit("Choose a new destination directory")
-    if output("git", "status", "--porcelain", "--untracked-files=normal"):
-        raise SystemExit("Pack from a clean checkout of the reviewed commit")
+    commit = revision()
     with tempfile.TemporaryDirectory(dir=destination.parent) as temp:
         directory = Path(temp) / "bundle"
         directory.mkdir(mode=0o700)
@@ -52,7 +53,7 @@ def pack(destination):
         archive = directory / "images.tar"
         subprocess.run(["docker", "save", "-o", str(archive), *tags], check=True)
         manifest = directory / "manifest.json"
-        manifest.write_text(json.dumps({"commit": revision(), "images": images, "archive_sha256": digest(archive)}, indent=2))
+        manifest.write_text(json.dumps({"commit": commit, "images": images, "archive_sha256": digest(archive)}, indent=2))
         directory.rename(destination)
     print(digest(destination / "manifest.json"))
 

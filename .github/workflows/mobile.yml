@@ -19,7 +19,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm test
-      - run: if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
+      - run: npm ci --no-audit --no-fund
       - run: npx expo install --check
       - run: npm run typecheck
       - run: npm run bundle
