@@ -2,7 +2,7 @@ name: Release preparation checks
 on:
   workflow_dispatch:
   pull_request:
-    paths: ['extension/**','deploy/**','scripts/release-security.py','scripts/benchmark-scale.py','scripts/staging-local.sh','scripts/backup-postgres.sh','.github/workflows/release-checks.yml']
+    paths: ['extension/**','deploy/**','scripts/verify-release.sh','scripts/release-security.py','scripts/benchmark-scale.py','scripts/benchmark_async.py','scripts/smoke.py','docker-compose.yml','scripts/staging-local.sh','scripts/backup-postgres.sh','.github/workflows/release-checks.yml']
 permissions:
   contents: read
 jobs:
@@ -16,7 +16,7 @@ jobs:
       - run: node --test extension/tests/*.test.mjs
       - run: node --check extension/popup.mjs
       - run: python3 -m py_compile scripts/release-security.py scripts/benchmark-scale.py
-      - run: bash -n scripts/staging-local.sh scripts/backup-postgres.sh
+      - run: for script in scripts/{staging-local,backup-postgres,verify-release}.sh; do bash -n "$script" || exit 1; done
       - uses: hashicorp/setup-terraform@v3
       - run: terraform -chdir=deploy/azure init -backend=false
       - run: terraform -chdir=deploy/azure validate
@@ -27,8 +27,8 @@ jobs:
       - uses: actions/checkout@v4
       - run: bash scripts/init-local.sh
       - run: docker compose up --build -d --wait --wait-timeout 300
-      - run: python3 scripts/release-security.py
-      - run: python3 scripts/benchmark-scale.py --rows 10000
-      - run: python3 scripts/benchmark_async.py --count 10
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: bash scripts/verify-release.sh
       - if: always()
         run: docker compose down -v

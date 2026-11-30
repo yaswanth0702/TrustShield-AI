@@ -55,3 +55,6 @@ Private web-first staging preparation. See [architecture decisions and phase gat
 
 ## Phases 17–20
 [Security, scale, orchestration and Azure staging preparation](docs/phases-17-20.md). Runtime and cloud approval gates remain open.
+
+## Local release verification
+[Run the release checks and review the verification record](docs/release-verification.md).
